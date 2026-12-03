@@ -317,4 +317,25 @@
       new IntersectionObserver((es) => es.forEach((e) => { if (v.dataset.user) return; if (e.isIntersecting) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); }), { threshold: .35 }).observe(v);
     });
   }
+
+  /* ---------- Würfel-Punkt hinter Überschriften ---------- */
+  if (!reduce && "IntersectionObserver" in window) {
+    const dots = $$(".dot").filter((el) => !el.closest(".hero")); // Hero-Titel hat eigene Animation
+    if (dots.length) {
+      dots.forEach((el) => el.classList.add("dot--throw"));
+      const timers = new Map();
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          const el = e.target;
+          if (e.isIntersecting) {
+            if (!timers.has(el)) timers.set(el, setTimeout(() => {
+              el.classList.add("is-rolling");
+              io.unobserve(el); timers.delete(el);
+            }, 2000)); // ~2 s sichtbar, dann wird der Würfel „geworfen“
+          } else if (timers.has(el)) { clearTimeout(timers.get(el)); timers.delete(el); }
+        });
+      }, { threshold: 1 });
+      dots.forEach((el) => io.observe(el));
+    }
+  }
 })();
