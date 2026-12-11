@@ -1,43 +1,37 @@
-# build output
-dist/
-# generated types
-.astro/
+# macOS
+.DS_Store
+.idea/
 
-# dependencies
-node_modules/
-
-# logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-
-# environment variables
+# Logs / Environment
+*-debug.log*
 .env
 .env.production
 
-# macOS-specific files
-.DS_Store
+# --- Statische Website ---
+# Deployt und im Repo getrackt wird nur site/ (Vercel Root Directory = site).
+# Der Generator und lokale Arbeitsstände bleiben lokal (nicht im Repo);
+# die Originalbilder liegen zentral in ../Bildarchiv/images (außerhalb des Ordners).
+/_werkzeug/
+/_export/
+/_pruefung/
+/_src/
+/_story/
+/_video_analyse/
+/assets/
+/css/
+/js/
+/en/
+/*.html
+/*.md
+/llms.txt
+/robots.txt
+/sitemap.xml
+/site.webmanifest
+/Ferrari-488Pista-*.png
+/SocialMedia/
 
-# jetbrains setting folder
-.idea/
+# Node (falls je lokal genutzt)
+node_modules/
 
-# Grafikdesign: unbearbeitete Rohdateien (nicht von der Website referenziert, nur lokale Ablage)
-public/images/Grafikdesign/4c4856d2-cdc0-417f-ab97-79bb3caaed76.JPG
-public/images/Grafikdesign/4e407c2a-3ccc-4c27-b676-dbee2ba1395a.JPG
-public/images/Grafikdesign/7c7e88a8-ba53-44ca-9d24-2ca867f57dcd.JPG
-public/images/Grafikdesign/Bildschirmaufnahme*.mov
-public/images/Grafikdesign/Bildschirmfoto*.png
-public/images/Grafikdesign/ImageFolderDruckbögen_Jzauner.pdf
-public/images/Grafikdesign/ImageFolderslideshow.mov
-public/images/Grafikdesign/LAMPCover.jpg
-public/images/Grafikdesign/PlakatFoto01.jpg
-public/images/Grafikdesign/Protein-bar-mockup-03.jpg
-public/images/Grafikdesign/SlideshowRERIDE_Jzauner.mp4
-public/images/Grafikdesign/ferrariposter02.jpg
-public/images/Grafikdesign/landonorrisf1plakat.jpg
-public/images/LogoJZblack.jpg
-
-# Rohdateien (lokal, nicht im Repo)
-public/images/cars/motorsport/JPEG/
+# Claude Code (lokale Projektkonfiguration)
+.claude/
