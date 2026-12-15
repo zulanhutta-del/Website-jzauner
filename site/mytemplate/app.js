@@ -615,6 +615,7 @@ function unsharp(img,w,h,amount,sigma,threshold){
   return out;
 }
 /*HQ-END*/
+const zipLaden=()=>new Promise(r=>{ const e=document.createElement('script'); e.src='/mytemplate/jszip.min.js'; e.onload=e.onerror=()=>r(); document.head.append(e); });
 const SHARPEN={off:0, leicht:0.2, stark:0.45};
 const tick=()=>new Promise(r=>setTimeout(r,0));
 // oriented full-resolution pixels of a photo (retouched version if there is one)
@@ -623,7 +624,7 @@ function fullSource(p){
   if(p.work) return p.work;
   const r=Math.min(1,Math.sqrt(MAXAREA/(p.w*p.h)));
   const c=document.createElement('canvas'); c.width=Math.round(p.w*r); c.height=Math.round(p.h*r);
-  const x=c.getContext('2d',{willReadFrequently:true}); x.imageSmoothingQuality='high'; x.drawImage(p.img,0,0,c.width,c.height);
+  const x=c.getContext('2d',{willReadFrequently:true}); x.imageSmoothingQuality='high'; x.fillStyle=st.frame; x.fillRect(0,0,c.width,c.height); x.drawImage(p.img,0,0,c.width,c.height);
   return c;
 }
 async function renderHQ(s){
@@ -816,6 +817,7 @@ async function saveToPicked(){
   refreshPath();
 }
 async function saveZip(){
+  if(!window.JSZip) await zipLaden();
   if(!window.JSZip){ setMsg('ZIP nicht verfügbar. Slides einzeln über „JPG“ sichern.','err'); return; }
   const name=await folderName(null), zip=new JSZip(), dir=zip.folder(name);
   for(let i=0;i<slides.length;i++){
@@ -1200,18 +1202,24 @@ const draftName=()=> cur&&cur.named ? cur.name : (detectTheme(st.photos).theme||
 function touch(){ if(loading||!storeOK) return; clearTimeout(saveTimer); saveTimer=setTimeout(saveNow,700); }
 function saveNow(){ clearTimeout(saveTimer); saveTimer=null; if(loading) return chain; return chain=chain.then(writeDraft).catch(storeFailed); }
 function storeFailed(e){ storeOK=false; console.warn('Entwürfe:',e); $('draftsBtn').classList.add('hidden'); updateStat(); }
-async function writeDraft(){
+// Eingefrorener Tab hält die Sperre: nach 4 Sekunden ohne sie weiter
+const allein=f=>{ if(!navigator.locks||!AbortSignal.timeout) return f(); let dran=false; return navigator.locks.request('mytemplate-ablage',{signal:AbortSignal.timeout(4000)},()=>{ dran=true; return f(); }).catch(e=>{ if(dran) throw e; return f(); }); };
+const writeDraft=()=>allein(schreibeEntwurf);
+async function schreibeEntwurf(){
   if(!storeOK) return;
   if(!st.photos.length){ if(!trash&&cur&&cur.saved){ const id=cur.id; cur=null; await store.del('entwurf-'+id); } return; }
   if(!cur) cur={id:newId(),created:Date.now(),named:false,name:''};
+  const neu=merkmal(); if(cur.saved&&cur.merkmal===neu) return;
   const c=cur, photos=st.photos.slice(), rec={id:c.id,created:c.created,updated:Date.now(),named:c.named,name:draftName(),slides:slides.length,
     set:{fmt:st.fmt,border:st.border,frame:st.frame,gap:st.gap,margin:st.margin},
     photos:photos.map(p=>({pid:p.pid,name:p.name,type:p.file?p.file.type:'',orient:p.orient,fx:p.fx,fy:p.fy,z:p.z||1,brk:!!p.brk,lay:p.lay||null,mit:!!p.mit,strokes:p.strokes||[]}))};
   { const t=document.createElement('canvas'), k=.3; t.width=Math.round(W*k); t.height=Math.round(H()*k); paint(t.getContext('2d'),slides[0],k,p=>p.prev); rec.thumb=t.toDataURL('image/jpeg',.82); }
-  for(const p of photos) if(!p.stored){ await store.put('foto-'+p.pid,p.file); p.stored=true; }
-  await store.put('entwurf-'+c.id,asJson(rec)); c.saved=true;
+  const da=new Set(await store.list('foto-'));
+  for(const p of photos) if(!p.stored||!da.has('foto-'+p.pid)){ await store.put('foto-'+p.pid,p.file); p.stored=true; }
+  await store.put('entwurf-'+c.id,asJson(rec)); c.saved=true; c.merkmal=neu;
   try{ localStorage.setItem('acs.draft',c.id); }catch(e){}
 }
+const merkmal=()=>JSON.stringify([cur.named,draftName(),st.fmt,st.border,st.frame,st.gap,st.margin,st.photos.map(p=>[p.pid,p.orient,p.fx,p.fy,p.z||1,!!p.brk,p.lay||0,!!p.mit,p.strokes||0])]);
 async function allDrafts(){ const out=[]; for(const k of await store.list('entwurf-')){ const d=await readDraft(k); if(d) out.push(d); } return out.sort((a,b)=>b.updated-a.updated); }
 // originals that no draft uses any more are cleaned up at start
 async function tidy(ds){ const used=new Set(ds.flatMap(d=>d.photos.map(p=>'foto-'+p.pid))); for(const k of await store.list('foto-')) if(!used.has(k)&&!st.photos.some(p=>'foto-'+p.pid===k)) await store.del(k); }
@@ -1239,6 +1247,7 @@ async function openDraft(id){
     try{ localStorage.setItem('acs.draft',d.id); }catch(e){}
   } finally{ loading=false; }
   syncUI(); $('scroller').scrollLeft=0; rebuild();
+  if($('pHint').classList.contains('hidden')&&st.photos.length===d.photos.length) cur.merkmal=merkmal();
   return true;
 }
 const releasePhotos=ps=>ps.forEach(p=>{ if(p.url&&p.url.startsWith('blob:')) URL.revokeObjectURL(p.url); if(p.work){ p.work.width=p.work.height=0; } });
@@ -1282,7 +1291,12 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden&&saveTimer
 window.MyTemplateSave=()=>saveNow();            // called by the Mac app before it quits
 async function resume(){
   try{
-    const ds=await allDrafts(); await tidy(ds);
+    // Aufräumen nur, wenn kein anderer Tab offen ist: dessen Fotos stehen vielleicht noch in keinem Entwurf
+    const ds=await allDrafts();
+    if(navigator.locks){
+      await navigator.locks.request('mytemplate-offen',{ifAvailable:true},async frei=>{ if(frei) await tidy(await allDrafts()); });
+      navigator.locks.request('mytemplate-offen',{mode:'shared'},()=>new Promise(()=>{}));
+    } else await tidy(ds);
     let want=null; try{ want=localStorage.getItem('acs.draft'); }catch(e){}
     const d=want==='neu'?null:(ds.find(x=>x.id===want)||ds[0]);
     if(d&&!st.photos.length) await openDraft(d.id);

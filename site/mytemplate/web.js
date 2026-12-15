@@ -11,5 +11,5 @@ document.documentElement.classList.toggle('teilen',teilen);
 window.MTWeb={finger,teilen,klein:apple||finger,sheet:()=>{},t:MTSprache.t,region:MTSprache.region};
 
 // Browser bitten, Entwürfe nicht von selbst wegzuräumen
-if(navigator.storage&&navigator.storage.persist) $('file').addEventListener('change',()=>navigator.storage.persist().catch(()=>{}),{once:true});
+if(navigator.storage&&navigator.storage.persist) ['file','newFile'].forEach(i=>$(i).addEventListener('change',()=>navigator.storage.persist().catch(()=>{}),{once:true}));
 })();
