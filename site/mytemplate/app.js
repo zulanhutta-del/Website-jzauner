@@ -33,24 +33,100 @@ const DEMO = [
 const list = () => st.photos.length ? st.photos : DEMO;
 
 /* ---------- layout ---------- */
+/* ---------- Layouts (ersetzt buildSlides/cells/hitCell der Mac-Quelle) ----------
+   Jedes Layout liefert Felder in 1080 × H(). n = Anzahl Fotos, rand = welcher Rahmen-Regler gilt, abstand = nutzt den Abstand.
+   Ein Foto merkt sich, wo eine Slide beginnt: lay = Layout am ersten Foto, mit = gehört zur Slide davor. Ohne beides gilt die Automatik. */
+const reihe=(x,y,w,h,n,g)=>{ const e=(h-g*(n-1))/n; return Array.from({length:n},(_,i)=>({x,y:y+i*(e+g),w,h:e})); };
+const LAYOUTS={
+  rahmen:{name:'Einzeln',n:1,rand:'border',f:(b)=>[{x:b,y:b,w:W-2*b,h:H()-2*b}]},
+  voll:{name:'Vollbild',n:1,f:()=>[{x:0,y:0,w:W,h:H()}]},
+  galerie:{name:'Galerie',n:1,f:(b,m,g,ps)=>{ const p=ps[0], ar=p?p.w/p.h:1.5, bw=W-2*96, bh=H()-2*170, w=Math.min(bw,bh*ar), h=w/ar; return [{x:(W-w)/2,y:(H()-h)/2,w,h}]; }},
+  kino:{name:'Kino',n:1,f:()=>{ const h=Math.round(W/2.1); return [{x:0,y:(H()-h)/2,w:W,h}]; }},
+  pano:{name:'Panorama',n:1,seiten:2,f:(b,m,g,ps,teil)=>[{x:-teil*W,y:0,w:2*W,h:H()}]},
+  zwei:{name:'Zwei',n:2,rand:'margin',abstand:true,f:(b,m,g)=>reihe(m,m,W-2*m,H()-2*m,2,g)},
+  paar:{name:'Paar',n:2,rand:'margin',abstand:true,f:(b,m,g)=>{ const w=(W-2*m-g)/2; return [0,1].map(i=>({x:m+i*(w+g),y:m,w,h:H()-2*m})); }},
+  detail:{name:'Detail',n:2,f:()=>{ const w=430, h=Math.round(w*1.25); return [{x:0,y:0,w:W,h:H()},{x:W-w-56,y:H()-h-56,w,h,saum:12}]; }},
+  drei:{name:'Drei',n:3,rand:'margin',abstand:true,f:(b,m,g)=>reihe(m,m,W-2*m,H()-2*m,3,g)},
+  dreivoll:{name:'Drei randlos',n:3,f:()=>reihe(0,0,W,H(),3,0)},
+  gross:{name:'Groß + 2',n:3,rand:'margin',abstand:true,f:(b,m,g)=>{ const h=H()-2*m, o=Math.round((h-g)*.62), w=(W-2*m-g)/2, u=h-g-o; return [{x:m,y:m,w:W-2*m,h:o},{x:m,y:m+o+g,w,h:u},{x:m+w+g,y:m+o+g,w,h:u}]; }},
+  seite:{name:'Hoch + 2',n:3,rand:'margin',abstand:true,f:(b,m,g)=>{ const w=Math.round((W-2*m-g)*.6), r=W-2*m-g-w; return [{x:m,y:m,w,h:H()-2*m},...reihe(m+w+g,m,r,H()-2*m,2,g)]; }},
+  raster:{name:'Raster',n:4,rand:'margin',abstand:true,f:(b,m,g)=>{ const w=(W-2*m-g)/2, h=(H()-2*m-g)/2; return [0,1,2,3].map(i=>({x:m+(i%2)*(w+g),y:m+(i>>1)*(h+g),w,h})); }}
+};
 function buildSlides(ps){
-  const out=[]; let buf=[];
-  const flush=()=>{ if(buf.length){ out.push({type:'stack',photos:buf}); buf=[]; } };
+  const gr=[]; let g=null;
   for(const p of ps){
-    if(p.orient==='P'){ flush(); out.push({type:'portrait',photos:[p]}); }
-    else { if(p.brk&&buf.length) flush(); buf.push(p); if(buf.length===3) flush(); }
+    if(p.lay&&LAYOUTS[p.lay]){ g={lay:p.lay,photos:[p],fest:true}; gr.push(g); }
+    else if(p.mit&&g&&g.fest&&g.photos.length<LAYOUTS[g.lay].n) g.photos.push(p);
+    else if(p.orient==='P'){ g={lay:'rahmen',photos:[p]}; gr.push(g); }
+    else if(g&&!g.fest&&g.lay==='drei'&&!p.brk&&g.photos.length<3) g.photos.push(p);
+    else { g={lay:'drei',photos:[p]}; gr.push(g); }
   }
-  flush();
+  const out=[];
+  gr.forEach((x,nr)=>{ const L=LAYOUTS[x.lay]; for(let t=0;t<(L.seiten||1);t++) out.push({...x,nr,teil:t,type:L.n===1?'portrait':'stack'}); });
   return out;
 }
-function cells(s){
-  const h=H(), b=st.border;
-  if(s.type==='portrait') return [{p:s.photos[0],x:b,y:b,w:W-2*b,h:h-2*b}];
-  // landscape slides always have three rows; a missing photo leaves a free slot
-  const m=st.margin, g=st.gap, rh=(h-2*m-2*g)/3;
-  return [0,1,2].map(i=>({p:s.photos[i]||null,x:m,y:m+i*(rh+g),w:W-2*m,h:rh}));
+function cells(s){ const L=LAYOUTS[s.lay]; return L.f(st.border,st.margin,st.gap,s.photos,s.teil||0).map((c,i)=>({...c,p:s.photos[i]||null})); }
+const frei=s=>s.teil?0:LAYOUTS[s.lay].n-s.photos.length;
+// oberstes Feld zuerst: das kleine Detailbild liegt über dem großen
+function hitCell(s,pt){ return cells(s).reverse().find(c=>pt[0]>=c.x&&pt[0]<=c.x+c.w&&pt[1]>=c.y&&pt[1]<=c.y+c.h); }
+
+/* Slides als Gruppen bearbeiten und zurückschreiben. Danach steht die Aufteilung fest, nur neue Fotos ordnen sich automatisch ein. */
+const gruppen=()=>slides.filter(s=>!s.teil).map(s=>({lay:s.lay,photos:s.photos.slice()}));
+function schreibe(gr){
+  st.photos=[];
+  gr.filter(g=>g.photos.length).forEach(g=>g.photos.forEach((p,k)=>{ p.lay=k?null:g.lay; p.mit=k>0; p.brk=k===0; st.photos.push(p); }));
 }
-function hitCell(s,pt){ return cells(s).find(c=>pt[0]>=c.x&&pt[0]<=c.x+c.w&&pt[1]>=c.y&&pt[1]<=c.y+c.h); }
+const rest=(ps,lay)=>ps.length?[{lay:ps.length===LAYOUTS[lay].n?lay:['rahmen','zwei','drei','raster'][ps.length-1],photos:ps}]:[];
+
+/* Layout anwenden. Wer mehrere hintereinander ausprobiert, startet immer vom selben Stand, es geht also nichts durcheinander. */
+let probe=null, eigen=false;
+function setzeLayout(id,alle){
+  if(!st.photos.length) return;
+  const nr=slides[aktuell()].nr;
+  if(!probe||(!alle&&probe.nr!==nr)) probe={nr,gr:gruppen()};
+  const gr=probe.gr.map(g=>({lay:g.lay,photos:g.photos.slice()})), L=LAYOUTS[id];
+  if(alle){
+    const ps=gr.flatMap(g=>g.photos);
+    if(!L){ ps.forEach(p=>{ p.lay=null; p.mit=false; p.brk=false; }); st.photos=ps; }
+    else { const neu=[]; for(let i=0;i<ps.length;i+=L.n) neu.push({lay:id,photos:ps.slice(i,i+L.n)}); schreibe(neu); }
+  } else {
+    const g=gr[probe.nr], alt=g.lay, zuviel=g.photos.splice(L.n); g.lay=id;
+    gr.splice(probe.nr+1,0,...rest(zuviel,alt)); schreibe(gr);
+  }
+  eigen=true; rebuild(); eigen=false;
+  const ziel=slides.findIndex(s=>s.nr===(alle?0:probe.nr)); if(ziel>=0) zeige(ziel);
+  zeigeWahl();
+}
+
+/* Auswahl: Kacheln mit Mini-Vorschau */
+const vorlagen=document.createElement('section'); vorlagen.className='side vorlagen'; vorlagen.id='vorlagen'; vorlagen.setAttribute('aria-label','Layout');
+const vTitel=document.createElement('h2'); vTitel.textContent='Layout';
+const vSeg=document.createElement('div'); vSeg.className='seg'; let fuerAlle=false;
+[['Diese Slide',false],['Alle Slides',true]].forEach(([t,a])=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=()=>{ fuerAlle=a; zeigeWahl(); }; vSeg.append(b); });
+const vListe=document.createElement('div'); vListe.className='vliste';
+function mini(id){
+  const L=LAYOUTS[id], s=L&&L.seiten===2?2:1, bild='<rect width="'+(1080*s)+'" height="1440" class="vb"/>';
+  if(!L) return '<svg viewBox="0 0 1080 1440" aria-hidden="true">'+bild+'<path d="M540 330l75 235 235 75-235 75-75 235-75-235-235-75 235-75z" class="vf"/><path d="M820 960l38 117 117 38-117 38-38 117-38-117-117-38 117-38z" class="vf"/></svg>';
+  const alt=st.fmt; st.fmt='34'; const f=L.f(95,80,60,[],0); st.fmt=alt;
+  const r=f.map(c=>(c.saum?'<rect x="'+(c.x-45)+'" y="'+(c.y-45)+'" width="'+(c.w+90)+'" height="'+(c.h+90)+'" class="vb"/>':'')+'<rect x="'+c.x+'" y="'+c.y+'" width="'+c.w+'" height="'+c.h+'" class="vf"/>').join('');
+  const trenn=id==='dreivoll'?[480,960].map(y=>'<path d="M0 '+y+'H1080" class="vt"/>').join(''):s===2?'<path d="M1080 0V1440" class="vt ge"/>':'';
+  return '<svg viewBox="0 0 '+(1080*s)+' 1440" aria-hidden="true">'+bild+r+trenn+'</svg>';
+}
+['auto',...Object.keys(LAYOUTS)].forEach(id=>{
+  const b=document.createElement('button'); b.className='vk'; b.dataset.l=id; b.innerHTML=mini(id);
+  const n=document.createElement('span'); n.textContent=id==='auto'?'Auto':LAYOUTS[id].name; b.append(n);
+  b.onclick=()=>setzeLayout(id,fuerAlle||id==='auto'); vListe.append(b);
+});
+vorlagen.append(vTitel,vSeg,vListe);
+function zeigeWahl(){
+  [...vSeg.children].forEach((b,i)=>b.classList.toggle('on',!!i===fuerAlle));
+  vorlagen.classList.toggle('alle',fuerAlle);
+  const s=slides[aktuell()], auto=st.photos.length&&st.photos.every(p=>!p.lay&&!p.mit), gleich=fuerAlle&&new Set(slides.map(x=>x.lay)).size>1;
+  const an=!st.photos.length?null:fuerAlle?(auto?'auto':gleich?null:s.lay):s&&s.lay;
+  [...vListe.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===an));
+}
+// Handy: eigener Bereich über der Leiste. Computer: oberste Gruppe in den Einstellungen.
+function platziereVorlagen(){ if(schmal.matches) $('app').append(vorlagen); else $('inspector').prepend(vorlagen); }
 function drawCell(ctx,c,src){
   const p=c.p, s=Math.max(c.w/p.w,c.h/p.h)*(p.z||1);
   const sw=c.w/s, sh=c.h/s, sx=(p.w-sw)*p.fx, sy=(p.h-sh)*p.fy, k=src.width/p.w;
@@ -60,14 +136,14 @@ function paint(ctx,s,scale,srcFor){
   ctx.setTransform(scale,0,0,scale,0,0);
   ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
   ctx.fillStyle=st.frame; ctx.fillRect(0,0,W,H());
-  for(const c of cells(s)) if(c.p) drawCell(ctx,c,srcFor(c.p));
+  for(const c of cells(s)) if(c.p){ if(c.saum){ ctx.fillStyle=st.frame; ctx.fillRect(c.x-c.saum,c.y-c.saum,c.w+2*c.saum,c.h+2*c.saum); } drawCell(ctx,c,srcFor(c.p)); }
 }
 function drawPreview(s){
   touch();
   if(MTWeb.finger) s.cv.style.touchAction=cells(s).some(c=>c.p&&c.p.w*Math.max(c.w/c.p.w,c.h/c.p.h)*(c.p.z||1)-c.w>c.w*.05)?'none':'pan-x';
   const ctx=s.cv.getContext('2d');
   paint(ctx,s,PS,p=>p.prev);
-  if(s.type==='portrait'&&!schmal.matches){   // placement guide, preview only — never exported
+  if(s.lay==='rahmen'&&!schmal.matches){   // placement guide, preview only — never exported
     const b=st.border;
     ctx.save();
     ctx.setLineDash([16,11]); ctx.lineWidth=3.5; ctx.strokeStyle='#36d6e0';
@@ -77,14 +153,14 @@ function drawPreview(s){
   if(s.type==='stack'){               // free slots, preview only
     for(const c of cells(s)){
       if(c.p) continue;
-      ctx.save();
+      ctx.save(); if(c.saum){ ctx.fillStyle=st.frame; ctx.fillRect(c.x-c.saum,c.y-c.saum,c.w+2*c.saum,c.h+2*c.saum); } if(c.saum) ctx.fillRect(c.x,c.y,c.w,c.h);
       ctx.fillStyle='rgba(54,214,224,.10)'; ctx.fillRect(c.x,c.y,c.w,c.h);
       ctx.setLineDash([16,11]); ctx.lineWidth=3.5; ctx.strokeStyle='#36d6e0';
       ctx.strokeRect(c.x+14,c.y+14,c.w-28,c.h-28);
       const n=parseInt(st.frame.slice(1),16), light=(n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>128;
       ctx.fillStyle=light?'#0a7480':'#36d6e0'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.font='600 38px system-ui, sans-serif';
-      ctx.fillText('+ Foto einfügen',c.x+c.w/2,c.y+c.h/2);
+      ctx.fillText(c.w<440?'+':'+ Foto einfügen',c.x+c.w/2,c.y+c.h/2);
       ctx.restore();
     }
   }
@@ -118,7 +194,7 @@ function renderStage(){
   const sc=$('scroller'), old=rects(sc), x=sc.scrollLeft; sc.innerHTML='';
   document.body.classList.toggle('is-demo',!st.photos.length);
   slides.forEach((s,i)=>{
-    const fig=document.createElement('figure'); fig.className='slide'; fig.dataset.k=(st.photos.length?'s':'demo')+s.photos[0].id;
+    const fig=document.createElement('figure'); fig.className='slide'; fig.dataset.k=(st.photos.length?'s':'demo')+s.photos[0].id+(s.teil?'b':'');
     const cv=document.createElement('canvas');
     cv.width=Math.round(W*PS); cv.height=Math.round(H()*PS);
     cv.setAttribute('aria-label','Slide '+(i+1));
@@ -126,11 +202,11 @@ function renderStage(){
     const cap=document.createElement('figcaption');
     const num=document.createElement('span'); num.className='num'; num.textContent=i+1;
     const lab=document.createElement('span');
-    lab.textContent = s.type==='portrait' ? 'Hochformat' : 'Querformat';
+    lab.textContent = LAYOUTS[s.lay].name;
     cap.append(num,lab);
-    if(s.type==='stack' && s.photos.length<3){
+    if(frei(s)>0){
       const w=document.createElement('span'); w.className='warn';
-      w.textContent = s.photos.length===2 ? '1 Platz frei' : '2 Plätze frei';
+      w.textContent = frei(s)===1 ? '1 Platz frei' : frei(s)+' Plätze frei';
       cap.append(w);
     }
     if(st.photos.length && slides.length>1){
@@ -198,16 +274,16 @@ function attachPan(cv,s){
 function ib(txt,label,fn){ const b=document.createElement('button'); b.className='ib'; b.innerHTML=svg(txt); b.setAttribute('aria-label',label); b.title=label; b.onclick=fn; return b; }
 function moveTo(i,j){
   if(i===j||j<0||j>=st.photos.length) return;
-  const [p]=st.photos.splice(i,1); st.photos.splice(j,0,p); p.brk=false;
+  const m=st.photos.map(p=>[p.lay,p.mit,p.brk]), fest=m.some(x=>x[0]);
+  const [p]=st.photos.splice(i,1); st.photos.splice(j,0,p);
+  if(fest) st.photos.forEach((q,k)=>{ [q.lay,q.mit,q.brk]=m[k]; }); else p.brk=false;
   rebuild();
 }
 // swap two whole slides; brk marks the first photo of each slide so landscape groups stay together
 function swapSlides(i,j){
   if(!st.photos.length||i===j||i<0||j<0||i>=slides.length||j>=slides.length) return;
-  const order=slides.map(s=>s.photos.slice());
-  [order[i],order[j]]=[order[j],order[i]];
-  st.photos=[];
-  order.forEach(g=>g.forEach((p,k)=>{ p.brk=k===0; st.photos.push(p); }));
+  const gr=gruppen(), a=slides[i].nr, b=slides[j].nr+(slides[i].nr===slides[j].nr?(j>i?1:-1):0); if(!gr[b]) return;
+  [gr[a],gr[b]]=[gr[b],gr[a]]; schreibe(gr);
   rebuild();
   const fig=$('scroller').children[j];
   if(fig) fig.scrollIntoView({behavior:'smooth',inline:'nearest',block:'nearest'});
@@ -221,9 +297,7 @@ function renderRail(){
     const im=document.createElement('img'); im.src=p.thumb||p.url; im.alt=''; im.draggable=false;
     const meta=document.createElement('div'); meta.className='meta';
     const nm=document.createElement('span'); nm.className='nm'; nm.textContent=(p.name||'Foto '+(i+1)).replace(/\.[^.]+$/,'');
-    const tag=document.createElement('button'); tag.className='tag'; tag.innerHTML=(p.orient==='P'?'Hochformat':'Querformat')+svg('swap');
-    tag.title='Als '+(p.orient==='P'?'Querformat':'Hochformat')+' verwenden';
-    tag.onclick=()=>{ p.orient=p.orient==='P'?'L':'P'; rebuild(); };
+    const tag=document.createElement('button'); tag.className='tag'; tag.textContent='Slide '+slideOf(p); tag.title='Slide zeigen'; tag.onclick=()=>zeige(slideOf(p)-1);
     meta.append(nm,tag);
     const acts=document.createElement('div'); acts.className='acts';
     const rt=ib('brush','Retuschieren',()=>openEditor(p));
@@ -264,11 +338,12 @@ let trash=null;
 function toast(text,undo,commit){ dropTrash(); trash={undo,commit,timer:setTimeout(dropTrash,8000)}; $('toastText').textContent=text; $('toast').setAttribute('aria-hidden','false'); }
 function removePhotos(ps){
   if(!ps.length) return;
-  const before=st.photos.slice(), gone=ps.slice();
+  const before=st.photos.slice(), gone=ps.slice(), marken=before.map(p=>[p.lay,p.mit,p.brk]);
   toast(gone.length===1?'Foto entfernt':gone.length+' Fotos entfernt',
-    ()=>{ st.photos=before.concat(st.photos.filter(p=>!before.includes(p))); rebuild(); },
+    ()=>{ before.forEach((p,k)=>{ [p.lay,p.mit,p.brk]=marken[k]; }); st.photos=before.concat(st.photos.filter(p=>!before.includes(p))); rebuild(); },
     ()=>gone.forEach(p=>{ if(!st.photos.includes(p)&&p.url.startsWith('blob:')) URL.revokeObjectURL(p.url); }));
-  st.photos=st.photos.filter(p=>!gone.includes(p)); rebuild();
+  if(st.photos.some(p=>p.lay)) schreibe(gruppen().map(g=>({lay:g.lay,photos:g.photos.filter(p=>!gone.includes(p))}))); else st.photos=st.photos.filter(p=>!gone.includes(p));
+  rebuild();
 }
 const takeTrash=()=>{ $('toast').setAttribute('aria-hidden','true'); const t=trash; trash=null; if(t) clearTimeout(t.timer); return t; };
 function dropTrash(){ const t=takeTrash(); if(t){ if(t.commit) t.commit(); touch(); } }
@@ -383,7 +458,9 @@ async function handleFiles(files){
   const loaded=[]; for(const f of arr){ if(arr.length>1) $('stat').textContent=MTWeb.t('Lade Foto')+' '+(loaded.length+1)+' / '+arr.length; loaded.push(await loadPhoto(f)); }
   MTWeb.sheet(null);
   const ok=loaded.filter(Boolean);
-  ok.forEach(p=>st.photos.push(p));
+  const neu=ok.slice(), hier=st.photos.length?slides[aktuell()]:null;
+  if(hier&&hier.fest&&frei(hier)>0){ const gr=gruppen(), g=gr[hier.nr]; while(neu.length&&g.photos.length<LAYOUTS[g.lay].n) g.photos.push(neu.shift()); schreibe(gr); }
+  st.photos.push(...neu);
   const bad=loaded.length-ok.length;
   $('pHint').textContent = bad ? (bad===1?'1 Datei ließ':bad+' Dateien ließen')+' sich nicht öffnen. Speichere sie als JPG und füge sie erneut hinzu.' : '';
   $('pHint').classList.toggle('hidden',!bad);
@@ -554,23 +631,25 @@ async function renderHQ(s){
   const ctx=c.getContext('2d'); ctx.fillStyle=st.frame; ctx.fillRect(0,0,W,H());
   for(const cell of cells(s)){
     if(!cell.p) continue;
+    if(cell.saum){ ctx.fillStyle=st.frame; ctx.fillRect(Math.round(cell.x-cell.saum),Math.round(cell.y-cell.saum),Math.round(cell.w+2*cell.saum),Math.round(cell.h+2*cell.saum)); }
     await tick();
     const p=cell.p, x0=Math.round(cell.x), y0=Math.round(cell.y), x1=Math.round(cell.x+cell.w), y1=Math.round(cell.y+cell.h);
     const cw=x1-x0, ch=y1-y0; if(cw<1||ch<1) continue;
     let srcC=fullSource(p); const k=srcC.width/p.w;
     // same cover/zoom/position maths as the preview, in source-canvas pixels
     const sc=Math.max(cw/p.w,ch/p.h)*(p.z||1), sw=cw/sc, sh=ch/sc, sx=(p.w-sw)*p.fx, sy=(p.h-sh)*p.fy;
-    const rx=sx*k, ry=sy*k, rw=sw*k, rh=sh*k;
-    const pad=Math.ceil(2*Math.max(1,rw/cw))+2;
+    const vx=Math.max(0,x0), vw=Math.min(W,x1)-vx; if(vw<1) continue;
+    const rx=(sx+(vx-x0)/sc)*k, ry=sy*k, rw=vw/sc*k, rh=sh*k;
+    const pad=Math.ceil(2*Math.max(1,rw/vw))+2;
     const bx0=Math.max(0,Math.floor(rx)-pad), by0=Math.max(0,Math.floor(ry)-pad);
     const bx1=Math.min(srcC.width,Math.ceil(rx+rw)+pad), by1=Math.min(srcC.height,Math.ceil(ry+rh)+pad);
     const data=srcC.getContext('2d',{willReadFrequently:true}).getImageData(bx0,by0,bx1-bx0,by1-by0).data;
     if(!p.work&&!p.demo){ srcC.width=srcC.height=0; srcC=null; }   // free the temporary full-size copy
-    let rgb=resampleHQ(data,bx1-bx0,by1-by0,rx-bx0,ry-by0,rw,rh,cw,ch);
-    rgb=unsharp(rgb,cw,ch,SHARPEN[st.sharpen]||0,0.6,1.5);
-    const out=ctx.createImageData(cw,ch), d=out.data;
+    let rgb=resampleHQ(data,bx1-bx0,by1-by0,rx-bx0,ry-by0,rw,rh,vw,ch);
+    rgb=unsharp(rgb,vw,ch,SHARPEN[st.sharpen]||0,0.6,1.5);
+    const out=ctx.createImageData(vw,ch), d=out.data;
     for(let i=0,j=0;i<rgb.length;i+=3,j+=4){ d[j]=rgb[i]; d[j+1]=rgb[i+1]; d[j+2]=rgb[i+2]; d[j+3]=255; }
-    ctx.putImageData(out,x0,y0);
+    ctx.putImageData(out,vx,y0);
   }
   return c;
 }
@@ -616,7 +695,7 @@ async function share(files){
 function openExport(){
   if(!st.photos.length) return;
   const g=$('expGrid'); g.innerHTML=''; setMsg('');
-  const free=slides.reduce((a,s)=>a+(s.type==='stack'?3-s.photos.length:0),0);
+  const free=slides.reduce((a,s)=>a+frei(s),0);
   if(free) setMsg(free===1?'Ein Platz ist noch leer und bleibt in der Rahmenfarbe.':free+' Plätze sind noch leer und bleiben in der Rahmenfarbe.','err');
   $('expInfo').textContent = slides.length+(slides.length===1?' Slide':' Slides')+' · '+W+' × '+H()+' Pixel · JPEG in bester Qualität';
   slides.forEach((s,i)=>{
@@ -790,10 +869,8 @@ function openPicker(s){
 }
 function closePicker(){ pickSlide=null; $('pickOverlay').classList.add('hidden'); }
 function insertInto(s,p){
-  const last=s.photos[s.photos.length-1];
-  st.photos.splice(st.photos.indexOf(p),1);
-  st.photos.splice(st.photos.indexOf(last)+1,0,p);
-  p.orient='L'; p.fx=.5; p.fy=.5; p.z=1; p.brk=false;
+  const gr=gruppen(); gr.forEach(g=>{ g.photos=g.photos.filter(q=>q!==p); }); const g=gr[s.nr]; g.photos.push(p);
+  p.fx=.5; p.fy=.5; p.z=1; schreibe(gr);
   closePicker(); rebuild();
 }
 $('pickClose').onclick=closePicker;
@@ -804,7 +881,7 @@ $('pickFile').addEventListener('change',async e=>{
   if(!f||!pickSlide) return;
   const p=await loadPhoto(f);
   if(!p){ $('pickGrid').innerHTML='<p class="empty-note">Datei konnte nicht geöffnet werden (z. B. HEIC in Chrome). Als JPG exportieren und erneut versuchen.</p>'; return; }
-  st.photos.push(p); insertInto(pickSlide,p);
+  insertInto(pickSlide,p);
 });
 
 /* ---------- retouch: spot healing ---------- */
@@ -1129,7 +1206,7 @@ async function writeDraft(){
   if(!cur) cur={id:newId(),created:Date.now(),named:false,name:''};
   const c=cur, photos=st.photos.slice(), rec={id:c.id,created:c.created,updated:Date.now(),named:c.named,name:draftName(),slides:slides.length,
     set:{fmt:st.fmt,border:st.border,frame:st.frame,gap:st.gap,margin:st.margin},
-    photos:photos.map(p=>({pid:p.pid,name:p.name,type:p.file?p.file.type:'',orient:p.orient,fx:p.fx,fy:p.fy,z:p.z||1,brk:!!p.brk,strokes:p.strokes||[]}))};
+    photos:photos.map(p=>({pid:p.pid,name:p.name,type:p.file?p.file.type:'',orient:p.orient,fx:p.fx,fy:p.fy,z:p.z||1,brk:!!p.brk,lay:p.lay||null,mit:!!p.mit,strokes:p.strokes||[]}))};
   { const t=document.createElement('canvas'), k=.3; t.width=Math.round(W*k); t.height=Math.round(H()*k); paint(t.getContext('2d'),slides[0],k,p=>p.prev); rec.thumb=t.toDataURL('image/jpeg',.82); }
   for(const p of photos) if(!p.stored){ await store.put('foto-'+p.pid,p.file); p.stored=true; }
   await store.put('entwurf-'+c.id,asJson(rec)); c.saved=true;
@@ -1147,7 +1224,7 @@ async function openDraft(id){
     for(const r of d.photos){
       const b=await store.get('foto-'+r.pid), p=b&&await loadPhoto(new File([b],r.name||'Foto.jpg',{type:r.type||b.type||'image/jpeg'}));
       if(!p){ missing++; continue; }
-      Object.assign(p,{pid:r.pid,stored:true,orient:r.orient,fx:r.fx,fy:r.fy,z:r.z,brk:r.brk});
+      Object.assign(p,{pid:r.pid,stored:true,orient:r.orient,fx:r.fx,fy:r.fy,z:r.z,brk:r.brk,lay:r.lay||null,mit:!!r.mit});
       if(r.strokes&&r.strokes.length){            // retouches are stored as brush strokes and applied again to the original
         ensureWork(p); p.strokes=[];
         for(const s of r.strokes){ await tick(); const u=heal(p.work,s.pts,s.r); if(u){ p.strokes.push(s); p.undo.push(u); if(p.undo.length>30) p.undo.shift(); } }
@@ -1222,13 +1299,17 @@ function setPanel(name){
   document.body.classList.toggle('wechsel',!!(alt&&panel&&alt!==panel));
   document.body.classList.toggle('p-photos',panel==='photos');
   document.body.classList.toggle('p-layout',panel==='layout');
+  document.body.classList.toggle('p-vorlagen',panel==='vorlagen');
   $('tabPhotos').setAttribute('aria-pressed',panel==='photos');
   $('tabLayout').setAttribute('aria-pressed',panel==='layout');
-  if(panel==='layout') setParam(param);
+  $('tabVorlagen').setAttribute('aria-pressed',panel==='vorlagen');
+  if(panel==='layout') setParam(param,false);
+  if(panel==='vorlagen'){ probe=null; zeigeWahl(); const k=vListe.querySelector('[aria-pressed=true]'); if(k) vListe.scrollLeft=k.offsetLeft-vListe.clientWidth/2; }
 }
 MTWeb.sheet=setPanel;
 $('tabPhotos').onclick=()=>{ if(!st.photos.length) return $('file').click(); setPanel(panel==='photos'?null:'photos'); };
 $('tabLayout').onclick=()=>setPanel(panel==='layout'?null:'layout');
+$('tabVorlagen').onclick=()=>setPanel(panel==='vorlagen'?null:'vorlagen');
 $('tabSave').onclick=()=>$('exportBtn').click();
 $('leerBtn').onclick=()=>$('file').click();
 
@@ -1243,8 +1324,7 @@ $('newFile').addEventListener('change',async e=>{
 /* Layout: immer nur ein Wert, live am Foto */
 const PARAMS=[
   ['format','Format','<rect x="6" y="3.5" width="12" height="17" rx="2.5"/>'],
-  ['border','Hochformat','<rect x="5" y="3" width="14" height="18" rx="2.5"/><rect x="8" y="6" width="8" height="12" rx=".8"/>'],
-  ['margin','Querformat','<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><rect x="6" y="8.5" width="12" height="7" rx=".8"/>'],
+  ['rahmen','Rahmen','<rect x="5" y="3" width="14" height="18" rx="2.5"/><rect x="8" y="6" width="8" height="12" rx=".8"/>'],
   ['gap','Abstand','<rect x="4.5" y="3.5" width="15" height="6" rx="1.5"/><rect x="4.5" y="14.5" width="15" height="6" rx="1.5"/><path d="M12 11v2"/>'],
   ['farbe','Farbe','<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>']
 ];
@@ -1253,19 +1333,26 @@ const insp=$('inspector'), teil={format:$('fmtSeg').closest('.group'),border:$('
 const leiste=document.createElement('div'); leiste.className='params';
 PARAMS.forEach(([k,name,bild])=>{ const b=document.createElement('button'); b.dataset.p=k; b.innerHTML=symbol(bild); const s=document.createElement('span'); s.textContent=name; b.append(s); b.onclick=()=>setParam(k); leiste.append(b); });
 insp.append(leiste);
-const typ={border:'portrait',margin:'stack',gap:'stack'};
-function setParam(k){
-  param=k;
-  Object.entries(teil).forEach(([n,e])=>{ e.classList.toggle('an',n===k); });
+const ohne=document.createElement('p'); ohne.className='ohne'; insp.append(ohne);
+// Rahmen und Abstand gelten je nach Layout. Passt die Slide nicht, wird eine passende gezeigt.
+const passt={rahmen:s=>!!LAYOUTS[s.lay].rand,gap:s=>!!LAYOUTS[s.lay].abstand};
+function setParam(k,spring=true){
+  param=k; let s=slides[aktuell()]; const t=passt[k];
+  if(t&&s&&!t(s)&&spring){ const i=slides.findIndex(t); if(i>=0){ s=slides[i]; zeige(i); } }
+  const ok=!t||(s&&t(s)), an=!ok?null:k==='rahmen'?teil[LAYOUTS[s.lay].rand]:teil[k];
+  Object.values(teil).forEach(e=>e.classList.toggle('an',e===an));
   insp.querySelectorAll('.group').forEach(g=>g.classList.toggle('mit',g.classList.contains('an')||!!g.querySelector('.an')));
+  ohne.textContent=ok?'':k==='gap'?'Dieses Layout hat keinen Abstand.':'Dieses Layout ist randlos.';
   [...leiste.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===k));
-  // passende Slide zeigen, damit man die Änderung sieht
-  if(typ[k]&&slides[aktuell()]&&slides[aktuell()].type!==typ[k]){ const i=slides.findIndex(s=>s.type===typ[k]); if(i>=0) zeige(i); }
 }
 
 /* Blättern: Wischen, Seitenpunkte zeigen die Position, Tippen links/rechts blättert (wie der Seitenindikator in iOS) */
-function aktuell(){ const sc=$('scroller'), m=sc.scrollLeft+sc.clientWidth/2; let best=0, d=Infinity; [...sc.children].forEach((f,i)=>{ const x=Math.abs(f.offsetLeft-sc.offsetLeft+f.offsetWidth/2-m); if(x<d){ d=x; best=i; } }); return best; }
-function zeige(i){ const sc=$('scroller'), f=sc.children[Math.max(0,Math.min(slides.length-1,i))]; if(f) sc.scrollTo({left:f.offsetLeft-sc.offsetLeft+f.offsetWidth/2-sc.clientWidth/2,behavior:calm.matches?'auto':'smooth'}); }
+/* Computer: die angeklickte Slide zählt, dort sind oft mehrere gleichzeitig zu sehen */
+let akt=0;
+function markiereSlide(i){ akt=Math.max(0,Math.min(slides.length-1,i)); [...$('scroller').children].forEach((f,k)=>f.classList.toggle('akt',k===akt&&slides.length>1&&st.photos.length>0)); }
+$('scroller').addEventListener('pointerdown',e=>{ if(schmal.matches) return; const f=e.target.closest('.slide'); if(f){ markiereSlide([...$('scroller').children].indexOf(f)); zeigeWahl(); } });
+function aktuell(){ if(!schmal.matches) return Math.max(0,Math.min(akt,slides.length-1)); const sc=$('scroller'), m=sc.scrollLeft+sc.clientWidth/2; let best=0, d=Infinity; [...sc.children].forEach((f,i)=>{ const x=Math.abs(f.offsetLeft-sc.offsetLeft+f.offsetWidth/2-m); if(x<d){ d=x; best=i; } }); return best; }
+function zeige(i){ if(!schmal.matches) markiereSlide(i); const sc=$('scroller'), f=sc.children[Math.max(0,Math.min(slides.length-1,i))]; if(f) sc.scrollTo({left:f.offsetLeft-sc.offsetLeft+f.offsetWidth/2-sc.clientWidth/2,behavior:calm.matches?'auto':'smooth'}); }
 function punkte(){
   const p=$('dots'), n=slides.length, i=aktuell(); p.setAttribute('aria-label','Slide '+(i+1)+' / '+n);
   if(n>12){ p.textContent=(i+1)+' / '+n; return; }
@@ -1280,16 +1367,14 @@ $('scroller').addEventListener('scroll',()=>{ if(!schmal.matches||warte) return;
 const pacts=document.createElement('div'); pacts.className='pacts';
 const pa=(icon,name,fn)=>{ const b=document.createElement('button'); b.innerHTML=svg(icon); const s=document.createElement('span'); s.textContent=name; b.append(s); b.onclick=()=>wahl&&fn(wahl); pacts.append(b); return s; };
 pa('brush','Retusche',p=>openEditor(p));
-const dreh=pa('swap','Als Querformat',p=>{ p.orient=p.orient==='P'?'L':'P'; rebuild(); zeige(slides.findIndex(s=>s.photos.includes(p))); });
 pa('trash','Entfernen',p=>removePhotos([p]));
 document.querySelector('.photos').append(pacts);
 function waehle(p){
   wahl=p||null; const ol=$('plist');
   [...ol.children].forEach((li,i)=>li.classList.toggle('sel',st.photos[i]===wahl));
-  if(wahl) dreh.textContent=wahl.orient==='P'?'Als Querformat':'Als Hochformat';
   const li=ol.querySelector('.sel'); if(li&&panel==='photos'){ const x=li.offsetLeft-ol.offsetLeft; if(x<ol.scrollLeft||x+li.offsetWidth>ol.scrollLeft+ol.clientWidth) ol.scrollTo({left:x-ol.clientWidth/2+li.offsetWidth/2,behavior:'smooth'}); }
 }
-function folge(){ const s=slides[aktuell()]; if(s&&st.photos.length&&!(wahl&&s.photos.includes(wahl))) waehle(s.photos[0]); }
+function folge(){ const s=slides[aktuell()]; if(panel==='vorlagen') zeigeWahl(); if(panel==='layout'&&passt[param]) setParam(param,false); if(s&&st.photos.length&&!(wahl&&s.photos.includes(wahl))) waehle(s.photos[0]); }
 /* Ziehen: im Streifen seitlich = umsortieren, nach oben auf ein Feld = einfügen oder tauschen.
    Start durch langes Drücken oder sofort, wenn der Finger nach oben zieht. */
 let zug=null, randUhr=0;
@@ -1299,7 +1384,7 @@ function feldBei(x,y){
   for(let n=0;n<figs.length;n++){
     const r=slides[n].cv.getBoundingClientRect(); if(x<r.left-8||x>r.right+8||y<r.top-30||y>r.bottom+30) continue;
     const k=r.width/W; let best=null, d=Infinity;
-    cells(slides[n]).forEach(c=>{ const f={left:r.left+c.x*k,top:r.top+c.y*k,width:c.w*k,height:c.h*k}; const e=Math.hypot(Math.max(f.left-x,0,x-f.left-f.width),Math.max(f.top-y,0,y-f.top-f.height)); if(e<d){ d=e; best={n,p:c.p,f}; } });
+    cells(slides[n]).forEach(c=>{ const x0=Math.max(0,c.x), x1=Math.min(W,c.x+c.w), f={left:r.left+x0*k,top:r.top+c.y*k,width:(x1-x0)*k,height:c.h*k}; const e=Math.hypot(Math.max(f.left-x,0,x-f.left-f.width),Math.max(f.top-y,0,y-f.top-f.height)); if(e<=d){ d=e; best={n,p:c.p,f}; } });
     return best;
   }
   return null;
@@ -1317,16 +1402,11 @@ function zugBewegen(){
 }
 function ablegen(p,z){
   dropTrash();
-  const gr=slides.map(s=>({t:s.type,ps:s.photos.slice()})), von=gr.find(g=>g.ps.includes(p)), nach=gr[z.n], q=z.p;
+  const gr=gruppen(), von=gr.find(g=>g.photos.includes(p)), nach=gr[slides[z.n].nr], q=z.p;
   const mitte=o=>{ o.fx=.5; o.fy=.5; o.z=1; };
-  if(q){                                   // beide wechseln den Platz und übernehmen die Form des Feldes
-    const i=von.ps.indexOf(p), j=nach.ps.indexOf(q); von.ps[i]=q; nach.ps[j]=p;
-    if(von.t!==nach.t){ [p.orient,q.orient]=[q.orient,p.orient]; mitte(p); mitte(q); }
-  } else {
-    von.ps.splice(von.ps.indexOf(p),1); nach.ps.push(p);
-    if(p.orient!=='L'){ p.orient='L'; mitte(p); }
-  }
-  st.photos=[]; gr.forEach(g=>g.ps.forEach((o,k)=>{ o.brk=k===0; st.photos.push(o); }));      // übrige Slides bleiben, wie sie sind
+  if(q){ const i=von.photos.indexOf(p), j=nach.photos.indexOf(q); von.photos[i]=q; nach.photos[j]=p; if(von!==nach){ mitte(p); mitte(q); } }
+  else { von.photos.splice(von.photos.indexOf(p),1); nach.photos.push(p); mitte(p); }
+  schreibe(gr);                            // übrige Slides bleiben, wie sie sind
   rebuild(); waehle(p); zeige(slides.findIndex(s=>s.photos.includes(p)));
 }
 function attachStrip(li,i){
@@ -1368,14 +1448,18 @@ try{ if(localStorage.getItem('mt.zieh')) document.body.classList.add('kann-ziehe
 function handySync(){
   const n=st.photos.length;
   document.body.style.setProperty('--ar',H()/W);
-  $('tabSave').disabled=!n; $('tabLayout').disabled=!n;
+  $('tabSave').disabled=!n; $('tabLayout').disabled=!n; $('tabVorlagen').disabled=!n;
+  if(!eigen) probe=null;
+  if(!schmal.matches) markiereSlide(akt);
+  zeigeWahl();
   if(!n&&panel) setPanel(null);
   if(!schmal.matches) return;
   if(wahl&&!st.photos.includes(wahl)) wahl=null;
   punkte(); if(wahl) waehle(wahl); else folge();
   if(!$('pHint').classList.contains('hidden')){ setPanel('photos'); clearTimeout(hinweisUhr); hinweisUhr=setTimeout(()=>$('pHint').classList.add('hidden'),7000); }
 }
-schmal.addEventListener('change',()=>{ setPanel(null); rebuild(); });
+platziereVorlagen();
+schmal.addEventListener('change',()=>{ setPanel(null); platziereVorlagen(); rebuild(); });
 
 /* ---------- boot ---------- */
 loadSettings();

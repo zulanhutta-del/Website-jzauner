@@ -41,6 +41,9 @@ const EN={
 'Nochmal klicken: Original wiederherstellen':'Click again to restore the original','Original wiederhergestellt.':'Original restored.',
 'Neu':'New','Neu …':'New …','Sichern …':'Save …','Slides sichern':'Save slides','Neues Carousel':'New carousel','Sichern':'Save','Fotos auswählen':'Choose photos','Hochformat wird eine eigene Slide, Querformat kommt zu dritt.':'Portrait photos get their own slide, landscape photos come in threes.',
 'Farbe':'Color','Als Querformat':'Make landscape','Als Hochformat':'Make portrait','· Hochformat':'· Portrait','· Querformat':'· Landscape',
+'Einzelbild':'Single photo','Mehrere Fotos':'Multiple photos','· Einzelbild':'· Single photo','· Mehrere Fotos':'· Multiple photos',
+'Diese Slide':'This slide','Alle Slides':'All slides','Auto':'Auto','Einzeln':'Single','Vollbild':'Full','Galerie':'Gallery','Kino':'Cinema','Panorama':'Panorama','Zwei':'Two','Paar':'Pair','Detail':'Detail','Drei':'Three','Drei randlos':'Three full','Groß + 2':'Big + 2','Hoch + 2':'Tall + 2','Raster':'Grid',
+'Dieses Layout hat keinen Abstand.':'This layout has no gap.','Dieses Layout ist randlos.':'This layout has no frame.','Slide zeigen':'Show slide',
 'Einfügen':'Insert','Tauschen':'Swap','Zieh ein Foto nach oben in ein Feld':'Drag a photo up into a slot',
 'Ohne Thema':'Untitled','Kopie':'copy','Entwurf wird geöffnet …':'Opening draft …','Ein Foto fehlt in diesem Entwurf.':'One photo is missing in this draft.',
 'Noch keine Entwürfe. Sobald du Fotos hinzufügst, wird dein Post hier gesichert.':'No drafts yet. Your post is saved here as soon as you add photos.','Duplizieren':'Duplicate','Löschen':'Delete',
@@ -54,6 +57,7 @@ const REGELN=[
   [/^(\d+) Slides? · (\d+) × (\d+) Pixel · JPEG in bester Qualität$/,(m,a,b,c)=>a+(a==='1'?' slide':' slides')+' · '+b+' × '+c+' pixels · best quality JPEG'],
   [/^Erzeuge Slide (\d+) von (\d+) …$/,'Creating slide $1 of $2 …'],[/^Erzeuge Slide (\d+) …$/,'Creating slide $1 …'],
   [/^Slide (\d+) gespeichert\.$/,'Slide $1 saved.'],[/^Nur Slide (\d+) sichern$/,'Save slide $1 only'],
+  [/^(\d+) Plätze frei$/,'$1 free slots'],
   [/^(\d+) Plätze sind noch leer und bleiben in der Rahmenfarbe\.$/,'$1 slots are still empty and keep the frame color.'],
   [/^(\d+) Dateien ließen sich nicht öffnen\. .*$/,'$1 files could not be opened. Save them as JPG and add them again.'],
   [/^(\d+) Fotos fehlen in diesem Entwurf\.$/,'$1 photos are missing in this draft.'],
@@ -92,6 +96,7 @@ if(lang==='en'){
   CanvasRenderingContext2D.prototype.fillText=function(s,...r){ return alt.call(this,t(String(s)),...r); };
 }
 const btn=document.getElementById('langBtn');
-if(btn){ btn.textContent=lang==='en'?'Deutsch':'English'; btn.lang=lang==='en'?'de':'en'; btn.onclick=()=>{ try{ localStorage.setItem(KEY,lang==='en'?'de':'en'); }catch(e){} location.reload(); }; }
+if(btn){ btn.textContent=lang==='en'?'Deutsch':'English'; btn.lang=lang==='en'?'de':'en'; btn.onclick=()=>{ try{ localStorage.setItem(KEY,lang==='en'?'de':'en'); }catch(e){} const los=()=>location.reload(); // erst den Entwurf sichern, dann neu laden
+  if(window.MyTemplateSave) Promise.race([MyTemplateSave(),new Promise(r=>setTimeout(r,4000))]).then(los,los); else los(); }; }
 window.MTSprache={t,lang,fehlt,region:lang==='en'?'en-GB':'de-AT'};
 })();
