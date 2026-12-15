@@ -277,7 +277,7 @@ input[type=color]::-moz-color-swatch{border:0;opacity:0}
 .info .links{display:flex;align-items:center;gap:16px}
 .info a{color:inherit;text-decoration:none}
 .info a:hover{color:var(--ink)}
-.dock,.dots,.params,.pacts,.leer,.nurhandy{display:none}
+.dock,.dots,.params,.pacts,.leer,.nurhandy,.zielbox,.tip.zieh{display:none}
 .lbl b{font-weight:inherit}
 
 @media (hover:none){
@@ -318,6 +318,8 @@ input[type=color]::-moz-color-swatch{border:0;opacity:0}
   .dots i.on{background:#fff;transform:scale(1.1)}
   .tip{height:26px;padding:0 12px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .p-photos .tip,.p-layout .tip,.is-demo .tip{display:none}
+  .p-photos:not(.kann-ziehen) .tip.zieh{display:block;color:var(--ink-dim)}
+  .p-photos:not(.kann-ziehen) .scroller{--sh:min(100cqh - 64px,(100cqw - 56px)*var(--ar)) !important}
 
   /* Leerer Zustand: eine klare Aufforderung */
   .is-demo .leer{display:flex;position:absolute;inset:0;z-index:3;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:0 32px 17%;text-align:center;pointer-events:none}
@@ -347,7 +349,13 @@ input[type=color]::-moz-color-swatch{border:0;opacity:0}
   .plist li,.plist li:hover{flex:0 0 60px;width:60px;height:60px;padding:0;border-radius:14px;background:none;touch-action:pan-x;-webkit-touch-callout:none}
   .plist li img{width:60px;height:60px;border-radius:14px;pointer-events:none;touch-action:auto}
   .plist li.sel::after{content:"";position:absolute;inset:-3px;border-radius:17px;box-shadow:inset 0 0 0 2.5px #fff}
-  .plist li.lift{background:none;box-shadow:0 10px 26px rgba(0,0,0,.6)}
+  .plist li.weg{opacity:.25}
+  .geist{position:fixed;left:0;top:0;z-index:50;width:60px;height:60px;object-fit:cover;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 0 2.5px #fff;pointer-events:none;will-change:transform}
+  .zielbox{position:fixed;z-index:20;display:grid;place-items:center;pointer-events:none;opacity:0;border-radius:6px;background:rgba(108,0,2,.42);box-shadow:inset 0 0 0 3px #fff;transition:opacity .15s}
+  .zielbox.an{opacity:1}
+  .zielbox{justify-items:end;padding:0 12px}.zielbox.links{justify-items:start}
+  .zielbox span{padding:8px 16px;border-radius:999px;background:#f5f5f7;color:#111;font-size:14px;font-weight:600;letter-spacing:-.01em}
+  .zieht .scroller{scroll-snap-type:none}
   .plist .meta,.plist .acts,.plist .done{display:none}
   .pacts{position:absolute;left:12px;right:12px;top:82px;height:40px;display:flex;gap:6px}
   .pacts button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:0 8px;border:0;border-radius:999px;background:rgba(255,255,255,.1);font-size:13px;font-weight:500;white-space:nowrap;transition:transform .25s var(--ease),background-color .15s}

@@ -41,6 +41,7 @@ const EN={
 'Nochmal klicken: Original wiederherstellen':'Click again to restore the original','Original wiederhergestellt.':'Original restored.',
 'Neu':'New','Neu …':'New …','Sichern …':'Save …','Slides sichern':'Save slides','Neues Carousel':'New carousel','Sichern':'Save','Fotos auswählen':'Choose photos','Hochformat wird eine eigene Slide, Querformat kommt zu dritt.':'Portrait photos get their own slide, landscape photos come in threes.',
 'Farbe':'Color','Als Querformat':'Make landscape','Als Hochformat':'Make portrait','· Hochformat':'· Portrait','· Querformat':'· Landscape',
+'Einfügen':'Insert','Tauschen':'Swap','Zieh ein Foto nach oben in ein Feld':'Drag a photo up into a slot',
 'Ohne Thema':'Untitled','Kopie':'copy','Entwurf wird geöffnet …':'Opening draft …','Ein Foto fehlt in diesem Entwurf.':'One photo is missing in this draft.',
 'Noch keine Entwürfe. Sobald du Fotos hinzufügst, wird dein Post hier gesichert.':'No drafts yet. Your post is saved here as soon as you add photos.','Duplizieren':'Duplicate','Löschen':'Delete',
 '1 Datei ließ sich nicht öffnen. Speichere sie als JPG und füge sie erneut hinzu.':'1 file could not be opened. Save it as JPG and add it again.'

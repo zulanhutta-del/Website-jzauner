@@ -1274,9 +1274,9 @@ function punkte(){
 }
 $('dots').onclick=e=>{ const r=$('dots').getBoundingClientRect(); zeige(aktuell()+(e.clientX<r.left+r.width/2?-1:1)); };
 let warte=0, hinweisUhr=0;
-$('scroller').addEventListener('scroll',()=>{ if(!schmal.matches||warte) return; warte=requestAnimationFrame(()=>{ warte=0; punkte(); folge(); }); },{passive:true});
+$('scroller').addEventListener('scroll',()=>{ if(!schmal.matches||warte) return; warte=requestAnimationFrame(()=>{ warte=0; punkte(); if(zug) zugBewegen(); else folge(); }); },{passive:true});
 
-/* Fotostreifen: antippen wählt, gedrückt halten und ziehen sortiert um */
+/* Fotostreifen: antippen wählt */
 const pacts=document.createElement('div'); pacts.className='pacts';
 const pa=(icon,name,fn)=>{ const b=document.createElement('button'); b.innerHTML=svg(icon); const s=document.createElement('span'); s.textContent=name; b.append(s); b.onclick=()=>wahl&&fn(wahl); pacts.append(b); return s; };
 pa('brush','Retusche',p=>openEditor(p));
@@ -1290,27 +1290,79 @@ function waehle(p){
   const li=ol.querySelector('.sel'); if(li&&panel==='photos'){ const x=li.offsetLeft-ol.offsetLeft; if(x<ol.scrollLeft||x+li.offsetWidth>ol.scrollLeft+ol.clientWidth) ol.scrollTo({left:x-ol.clientWidth/2+li.offsetWidth/2,behavior:'smooth'}); }
 }
 function folge(){ const s=slides[aktuell()]; if(s&&st.photos.length&&!(wahl&&s.photos.includes(wahl))) waehle(s.photos[0]); }
+/* Ziehen: im Streifen seitlich = umsortieren, nach oben auf ein Feld = einfügen oder tauschen.
+   Start durch langes Drücken oder sofort, wenn der Finger nach oben zieht. */
+let zug=null, randUhr=0;
+const zielbox=document.createElement('div'); zielbox.className='zielbox'; zielbox.setAttribute('aria-hidden','true'); const zielwort=document.createElement('span'); zielbox.append(zielwort); document.body.append(zielbox);
+function feldBei(x,y){
+  const figs=[...$('scroller').children];
+  for(let n=0;n<figs.length;n++){
+    const r=slides[n].cv.getBoundingClientRect(); if(x<r.left-8||x>r.right+8||y<r.top-30||y>r.bottom+30) continue;
+    const k=r.width/W; let best=null, d=Infinity;
+    cells(slides[n]).forEach(c=>{ const f={left:r.left+c.x*k,top:r.top+c.y*k,width:c.w*k,height:c.h*k}; const e=Math.hypot(Math.max(f.left-x,0,x-f.left-f.width),Math.max(f.top-y,0,y-f.top-f.height)); if(e<d){ d=e; best={n,p:c.p,f}; } });
+    return best;
+  }
+  return null;
+}
+function zugBewegen(){
+  if(!zug) return; const {x,y,geist,p}=zug;
+  const oben=y<$('dots').getBoundingClientRect().bottom; zug.oben=oben;
+  geist.style.transform='translate('+(x-36)+'px,'+(y-(oben?74:44))+'px) scale('+(oben?1.25:1.08)+')';
+  const z=oben?feldBei(x,y):null; zug.ziel=z&&z.p!==p?z:null;
+  zielbox.classList.toggle('an',!!zug.ziel);
+  if(zug.ziel){ const f=zug.ziel.f; Object.assign(zielbox.style,{left:f.left+'px',top:f.top+'px',width:f.width+'px',height:f.height+'px'}); zielbox.classList.toggle('links',x>f.left+f.width/2); const w=zug.ziel.p?'Tauschen':'Einfügen'; if(zielwort.dataset.w!==w){ zielwort.dataset.w=w; zielwort.textContent=w; } }
+  // am Rand halten blättert weiter
+  const seite=oben?(x<40?-1:x>innerWidth-40?1:0):0;
+  if(seite!==zug.seite){ clearInterval(randUhr); zug.seite=seite; if(seite) randUhr=setInterval(()=>zeige(aktuell()+seite),520); }
+}
+function ablegen(p,z){
+  dropTrash();
+  const gr=slides.map(s=>({t:s.type,ps:s.photos.slice()})), von=gr.find(g=>g.ps.includes(p)), nach=gr[z.n], q=z.p;
+  const mitte=o=>{ o.fx=.5; o.fy=.5; o.z=1; };
+  if(q){                                   // beide wechseln den Platz und übernehmen die Form des Feldes
+    const i=von.ps.indexOf(p), j=nach.ps.indexOf(q); von.ps[i]=q; nach.ps[j]=p;
+    if(von.t!==nach.t){ [p.orient,q.orient]=[q.orient,p.orient]; mitte(p); mitte(q); }
+  } else {
+    von.ps.splice(von.ps.indexOf(p),1); nach.ps.push(p);
+    if(p.orient!=='L'){ p.orient='L'; mitte(p); }
+  }
+  st.photos=[]; gr.forEach(g=>g.ps.forEach((o,k)=>{ o.brk=k===0; st.photos.push(o); }));      // übrige Slides bleiben, wie sie sind
+  rebuild(); waehle(p); zeige(slides.findIndex(s=>s.photos.includes(p)));
+}
 function attachStrip(li,i){
-  let d=null, t=0; const ol=$('plist');
-  li.addEventListener('click',()=>{ const p=st.photos[i]; waehle(p); zeige(slides.findIndex(s=>s.photos.includes(p))); });
+  let d=null, t=0; const ol=$('plist'), p=st.photos[i];
+  const heben=e=>{
+    clearTimeout(t); d.on=true; d.w=li.offsetWidth+8; try{ li.setPointerCapture(d.id); }catch(_){}
+    const geist=document.createElement('img'); geist.src=p.thumb||p.url; geist.alt=''; geist.className='geist'; document.body.append(geist);
+    ol.classList.add('sorting'); li.classList.add('weg'); document.body.classList.add('zieht');
+    zug={p,geist,x:d.lx,y:d.ly,seite:0,ziel:null}; zugBewegen(); if(navigator.vibrate) navigator.vibrate(8);
+  };
+  li.addEventListener('click',()=>{ waehle(p); zeige(slides.findIndex(s=>s.photos.includes(p))); });
   li.addEventListener('contextmenu',e=>e.preventDefault());
-  li.addEventListener('touchmove',e=>{ if(d&&d.on) e.preventDefault(); },{passive:false});
-  li.addEventListener('pointerdown',e=>{
-    if(e.button!==0||st.photos.length<2) return;
-    d={x:e.clientX,y:e.clientY,on:false,to:i}; const id=e.pointerId;
-    t=setTimeout(()=>{ if(!d) return; d.on=true; d.w=li.offsetWidth+8; try{ li.setPointerCapture(id); }catch(_){} ol.classList.add('sorting'); li.classList.add('lift'); li.style.transform='scale(1.08)'; },260);
-  });
+  li.addEventListener('touchmove',e=>{ if(d&&d.on&&e.cancelable) e.preventDefault(); },{passive:false});
+  li.addEventListener('pointerdown',e=>{ if(e.button!==0||zug) return; d={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,on:false,to:i}; t=setTimeout(()=>d&&heben(),260); });
   li.addEventListener('pointermove',e=>{
-    if(!d) return; const dx=e.clientX-d.x;
-    if(!d.on){ if(Math.hypot(dx,e.clientY-d.y)>8){ clearTimeout(t); d=null; } return; }
-    const x=Math.max(-i*d.w-14,Math.min((st.photos.length-1-i)*d.w+14,dx));
-    li.style.transform='translateX('+x+'px) scale(1.08)';
-    d.to=Math.max(0,Math.min(st.photos.length-1,i+Math.round(x/d.w)));
+    if(!d||e.pointerId!==d.id) return; const dx=e.clientX-d.x, dy=e.clientY-d.y; d.lx=e.clientX; d.ly=e.clientY;
+    if(!d.on){ if(dy<-7&&-dy>Math.abs(dx)) heben(); else if(Math.hypot(dx,dy)>8){ clearTimeout(t); d=null; } if(!d||!d.on) return; }
+    zug.x=e.clientX; zug.y=e.clientY; zugBewegen();
+    d.to=zug.oben?i:Math.max(0,Math.min(st.photos.length-1,i+Math.round(dx/d.w)));
     [...ol.children].forEach((o,k)=>{ if(o===li) return; const s=k>i&&k<=d.to?-1:k<i&&k>=d.to?1:0; o.style.transform=s?'translateX('+s*d.w+'px)':''; });
   });
-  const end=ok=>{ clearTimeout(t); if(!d) return; const {on,to}=d; d=null; if(!on) return; const p=st.photos[i]; if(ok&&to!==i){ moveTo(i,to); waehle(p); zeige(slides.findIndex(s=>s.photos.includes(p))); } else { renderRail(); } };
-  li.addEventListener('pointerup',()=>end(true)); li.addEventListener('pointercancel',()=>end(false));
+  const end=ok=>{
+    clearTimeout(t); if(!d) return; const {on,to}=d; d=null; if(!on) return;
+    const {geist,ziel,oben}=zug; clearInterval(randUhr); zug=null; zielbox.classList.remove('an'); document.body.classList.remove('zieht');
+    if(ok&&ziel){
+      geist.animate([{opacity:1},{opacity:0,transform:'translate('+(ziel.f.left+ziel.f.width/2-30)+'px,'+(ziel.f.top+ziel.f.height/2-30)+'px) scale(2)'}],{duration:calm.matches?1:220,easing:EASE}).onfinish=()=>geist.remove();
+      document.body.classList.add('kann-ziehen'); try{ localStorage.setItem('mt.zieh','1'); }catch(_){}
+      ablegen(p,ziel); return;
+    }
+    const r=li.getBoundingClientRect();    // nichts getroffen: zurück an den Platz
+    geist.animate([{},{transform:'translate('+r.left+'px,'+r.top+'px) scale(1)'}],{duration:calm.matches?1:260,easing:EASE}).onfinish=()=>geist.remove();
+    if(ok&&!oben&&to!==i){ moveTo(i,to); waehle(p); zeige(slides.findIndex(s=>s.photos.includes(p))); } else renderRail(), waehle(p);
+  };
+  li.addEventListener('pointerup',e=>{ if(d&&e.pointerId===d.id) end(true); }); li.addEventListener('pointercancel',e=>{ if(d&&e.pointerId===d.id) end(false); });
 }
+try{ if(localStorage.getItem('mt.zieh')) document.body.classList.add('kann-ziehen'); }catch(_){}
 
 /* nach jedem Neuaufbau */
 function handySync(){
