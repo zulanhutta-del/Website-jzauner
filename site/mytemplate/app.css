@@ -265,89 +265,179 @@ input[type=color]::-moz-color-swatch{border:0;opacity:0}
 @media (prefers-contrast:more){:root{--line:rgba(255,255,255,.35);--line-2:rgba(255,255,255,.55);--ink-dim:#e4e4e8;--ink-faint:#d0d0d6}}
 
 /* ---------- Web-Version: Zusätze ---------- */
+:root{--glas:rgba(58,58,62,.62);--glas-rand:inset 0 0 0 .5px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.1)}
 #edReset{margin-right:8px}
-.info{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px 16px;padding:7px 18px;background:var(--side);border-top:1px solid var(--line);font-size:12px;color:var(--ink-faint)}
+/* Neu ist der Einstieg, Exportieren der Abschluss: Weinrot gegen Weiß, nie zwei gleiche Hauptknöpfe */
+#newBtn{order:9;margin-left:2px}
+#exportBtn{background:#f5f5f7;color:#111;box-shadow:none}
+#exportBtn:hover:not(:disabled){background:#fff}
+.btn,.btn-primary{border-radius:999px}
+.seg,.seg button{border-radius:999px}
+.info{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px 16px;padding:7px 18px;font-size:12px;color:var(--ink-faint)}
 .info .links{display:flex;align-items:center;gap:16px}
 .info a{color:inherit;text-decoration:none}
 .info a:hover{color:var(--ink)}
-.tabs{display:none}
+.dock,.dots,.params,.pacts,.leer,.nurhandy{display:none}
+.lbl b{font-weight:inherit}
 
 @media (hover:none){
-  .grip{display:none}                                   /* Ziehen von Slides geht per Finger nicht, dafür gibt es die Pfeile */
-  .plist img{pointer-events:auto;touch-action:none}     /* Anfasser zum Umsortieren */
+  .grip{display:none}
+  .plist img{pointer-events:auto;touch-action:none}
   .plist li{cursor:default}
   .slide .ctl .ib{width:44px;height:36px}
   .acts{margin-top:-20px}.acts .ib{width:40px;height:40px}
-  .meta{padding-right:86px}
-  .plist li:hover .meta,.plist li:focus-within .meta{padding-right:86px}
+  .meta,.plist li:hover .meta,.plist li:focus-within .meta{padding-right:86px}
 }
 
 @media (max-width:700px){
   html,body{height:100%}
-  body{display:flex;overflow:hidden;height:100dvh;overscroll-behavior:none}
-  .toolbar{position:static;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 16px}
-  .toolbar .ib{width:40px;height:40px}
-  .btn,.btn-primary{height:38px}
-  main{flex-direction:row;overflow:hidden}
-  .stage{order:0;container-type:size}
-  .scroller{gap:20px;padding:14px 28px 4px;scroll-padding:0 28px;scroll-snap-type:x mandatory}
-  .slide canvas{height:min(100cqh - 92px,(100cqw - 56px)*1.25)}
-  .tip{padding:2px 16px 10px}
-  .stat{white-space:nowrap}.editor .stat{white-space:normal}
-  body:not(.has-photos) #tabPhotos{opacity:.35;pointer-events:none}
-  .sheet-photos .scroller,.insp .scroller{align-items:flex-start}
-  .glass{width:44px;height:44px;top:calc(50% - 46px)}
-  #prevBtn{left:6px}#nextBtn{right:6px}
+  body{display:flex;overflow:hidden;height:100dvh;overscroll-behavior:none;--ar:1.3333;--rand:16px;-webkit-tap-highlight-color:transparent}
+  .nurhandy{display:inline}
 
-  /* Fotos und Layout als Blatt von unten, die Vorschau bleibt darüber sichtbar */
-  .photos,.inspector,body:not(.insp) .inspector{
-    position:absolute;z-index:6;left:0;right:0;top:auto;bottom:0;width:auto;max-height:58%;margin:0;order:0;overflow-y:auto;border:0;
-    border-radius:var(--r-l) var(--r-l) 0 0;background:var(--sheet);box-shadow:0 -12px 40px rgba(0,0,0,.5);
-    opacity:1;visibility:visible;transform:none;transition:transform .35s var(--ease),visibility .35s;
+  /* Kopf: Entwürfe · Titel · Neu */
+  body > .toolbar{position:static;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:0;padding:calc(10px + env(safe-area-inset-top)) var(--rand) 6px;background:none;border:0}
+  body > .toolbar > div:first-child{grid-area:1/2;text-align:center;min-width:0}
+  body > .toolbar h1{font-size:17px;letter-spacing:-.02em}
+  body > .toolbar .stat{white-space:nowrap}
+  body > .toolbar .spacer,#inspBtn,#exportBtn{display:none}
+  #draftsBtn,#newBtn{grid-row:1;height:44px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+  #draftsBtn{grid-column:1;justify-self:start;padding:0 16px;background:var(--glas);box-shadow:var(--glas-rand)}
+  #newBtn{grid-column:3;justify-self:end;margin:0;padding:0 18px 0 13px;box-shadow:var(--glas-rand),0 4px 18px rgba(108,0,2,.55)}
+  #newBtn svg{width:19px;height:19px}
+
+  /* Bühne: nimmt, was übrig bleibt. Öffnet sich unten ein Bereich, rückt die Slide zusammen und bleibt ganz sichtbar. */
+  main{flex-direction:column;overflow:hidden}
+  .stage{order:1;flex:1;container-type:size;min-height:0}
+  .scroller{--sh:min(100cqh - 64px,(100cqw - 56px)*var(--ar));--seite:calc((100cqw - var(--sh)/var(--ar))/2);gap:16px;padding:8px var(--seite) 4px;scroll-padding:0 var(--seite);scroll-snap-type:x mandatory;justify-content:flex-start}
+  .p-photos .scroller,.p-layout .scroller,.is-demo .scroller{--sh:min(100cqh - 40px,(100cqw - 56px)*var(--ar))}
+  .slide{gap:0}
+  .slide figcaption,.glass{display:none}
+  .slide canvas{height:var(--sh);border-radius:4px}
+  .dots{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:7px;height:26px;margin:0 auto;padding:0 18px;border:0;background:none;font-size:12px;font-weight:600;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+  .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.28);transition:background-color .2s,transform .25s var(--ease)}
+  .dots i.on{background:#fff;transform:scale(1.1)}
+  .tip{height:26px;padding:0 12px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-photos .tip,.p-layout .tip,.is-demo .tip{display:none}
+
+  /* Leerer Zustand: eine klare Aufforderung */
+  .is-demo .leer{display:flex;position:absolute;inset:0;z-index:3;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:0 32px 17%;text-align:center;pointer-events:none}
+  .leer button{pointer-events:auto;height:54px;padding:0 28px;border:0;border-radius:999px;background:#f5f5f7;color:#111;font-size:17px;font-weight:600;letter-spacing:-.02em;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .25s var(--ease)}
+  .leer button:active{transform:scale(.96);transition-duration:.08s}
+  .leer p{font-size:13px;line-height:1.35;color:#e9e9ee;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+
+  /* Zwei flache Bereiche, beide gleich hoch: Wechseln lässt das Foto ruhig stehen */
+  body .side.photos,body .side.inspector,body:not(.insp) .side.inspector{
+    order:2;position:relative;right:auto;top:auto;z-index:1;display:block;flex:0 0 auto;width:auto;height:0;max-height:none;margin:0 12px;padding:0;overflow:hidden;
+    border:0;border-radius:26px;background:var(--glas);box-shadow:var(--glas-rand);backdrop-filter:none;-webkit-backdrop-filter:none;
+    opacity:0;visibility:hidden;transform:none;transition:height .38s var(--ease),margin .38s var(--ease),opacity .22s,visibility .38s;
   }
-  body:not(.sheet-photos) .photos,body:not(.insp) .inspector{transform:translateY(105%);visibility:hidden}
-  .inspector{padding:18px 16px 22px;gap:16px}
-  .side-head{background:var(--sheet);padding-top:12px}
-  .photos .drop{display:none}
-  .row{padding:12px 0}
-  input[type=range]{height:30px}
-  input[type=range]::-webkit-slider-thumb{width:26px;height:26px;margin-top:-11px}
-  .seg button{height:36px}
-  .sw,input[type=color]{width:34px;height:34px}
-  .textbtn{padding:10px 0;font-size:13px}
+  html body.p-photos .side.photos,html body.p-layout .side.inspector{height:132px;margin:2px 12px 8px;opacity:1;visibility:visible}
 
-  .tabs{flex:0 0 auto;z-index:7;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 12px;background:var(--side);border-top:1px solid var(--line)}
-  .tabs > button{height:44px;border:0;border-radius:var(--r-m);background:none;color:var(--ink-dim);font-weight:500;font-size:14px;cursor:pointer}
-  .tabs > button[aria-expanded=true]{background:rgba(255,255,255,.12);color:var(--ink)}
-  .tabs .btn-primary{height:44px;padding:0 20px;font-size:14px}
-  .tabs > button:disabled{opacity:.35}
-  .info{padding:4px 16px calc(6px + env(safe-area-inset-bottom));justify-content:center;border-top:0;font-size:11px}
+  .wechsel .side.photos,.wechsel .side.inspector{transition:none !important}
+  .wechsel.p-photos .plist,.wechsel.p-photos .pacts,.wechsel.p-photos .drop,.wechsel.p-layout .params,.wechsel.p-layout .group.mit{animation:rein .24s var(--ease)}
+  @keyframes rein{from{opacity:0}}
+
+  /* Fotos */
+  .photos .side-head{display:none}
+  .photos .drop,.has-photos .photos .drop{position:absolute;left:12px;top:12px;width:60px;height:60px;margin:0;padding:0;border-radius:14px;background:rgba(255,255,255,.14);flex-direction:column;justify-content:center;gap:0}
+  .photos .drop svg,.has-photos .photos .drop svg{width:24px;height:24px;margin:0;color:#fff}
+  .photos .drop b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .plist{position:absolute;left:80px;right:0;top:8px;height:68px;flex-direction:row;align-items:center;gap:8px;padding:0 12px 0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+  .plist::-webkit-scrollbar{display:none}
+  .plist li,.plist li:hover{flex:0 0 60px;width:60px;height:60px;padding:0;border-radius:14px;background:none;touch-action:pan-x;-webkit-touch-callout:none}
+  .plist li img{width:60px;height:60px;border-radius:14px;pointer-events:none;touch-action:auto}
+  .plist li.sel::after{content:"";position:absolute;inset:-3px;border-radius:17px;box-shadow:inset 0 0 0 2.5px #fff}
+  .plist li.lift{background:none;box-shadow:0 10px 26px rgba(0,0,0,.6)}
+  .plist .meta,.plist .acts,.plist .done{display:none}
+  .pacts{position:absolute;left:12px;right:12px;top:82px;height:40px;display:flex;gap:6px}
+  .pacts button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:0 8px;border:0;border-radius:999px;background:rgba(255,255,255,.1);font-size:13px;font-weight:500;white-space:nowrap;transition:transform .25s var(--ease),background-color .15s}
+  .pacts button:active{transform:scale(.96);background:rgba(255,255,255,.2);transition-duration:.08s}
+  .pacts svg{width:17px;height:17px;flex:0 0 auto}
+  .photos .hint{position:absolute;left:16px;right:16px;top:82px;height:40px;margin:0;display:flex;align-items:center;line-height:1.3}
+  .photos .hint:not(.hidden) ~ .pacts{display:none}
+
+  /* Layout: oben der eine Regler, darunter die Auswahl */
+  .inspector .group{display:none}
+  .inspector .group.mit{position:absolute;left:18px;right:18px;top:8px;height:60px;display:flex;flex-direction:column;justify-content:center;gap:0}
+  .inspector h2,.inspector .sub{display:none}
+  .inspector .card{padding:0;background:none;border-radius:0}
+  .inspector .row,.inspector .row + .row{display:none;padding:0;border:0}
+  .inspector .row.an{display:block}
+  .row .lbl{margin-bottom:4px;font-size:14px;font-weight:600;letter-spacing:-.01em}
+  .row .lbl > span{font-weight:500;color:var(--ink-dim)}
+  .lbl .nurhandy{font-style:normal;font-weight:400;color:var(--ink-dim)}
+  .inspector .seg{height:44px;padding:3px}.inspector .seg button{height:38px;font-size:15px;font-weight:600}
+  .swatches{justify-content:space-between;padding:0 10px}
+  .sw,input[type=color]{width:38px;height:38px}
+  .sw.on,input[type=color].on{outline:2.5px solid #fff;outline-offset:3px}
+  input[type=range]{height:32px}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px}
+  input[type=range]::-webkit-slider-thumb{width:34px;height:24px;margin-top:-9px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .params{position:absolute;left:8px;right:8px;top:74px;display:grid;grid-template-columns:repeat(5,1fr)}
+  .params button{height:50px;padding:5px 0 0;border:0;border-radius:18px;background:none;color:var(--ink-dim);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:500;transition:background-color .2s,color .2s,transform .25s var(--ease)}
+  .params button:active{transform:scale(.94);transition-duration:.08s}
+  .params svg{width:22px;height:22px}
+  .params button[aria-pressed=true]{background:rgba(255,255,255,.15);color:#fff}
+
+  /* Schwebende Leiste */
+  .dock{flex:0 0 auto;z-index:7;display:flex;justify-content:center;gap:10px;padding:4px var(--rand) 6px}
+  .dock button{border:0;font-size:11px;font-weight:600;letter-spacing:.01em;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .25s var(--ease),background-color .2s,color .2s,opacity .2s}
+  .dock button:active{transform:scale(.95);transition-duration:.08s}
+  .dock svg{width:25px;height:25px}
+  .bar{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--glas);box-shadow:var(--glas-rand),0 10px 30px rgba(0,0,0,.4);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%)}
+  .bar button{width:98px;height:54px;border-radius:999px;background:none;color:var(--ink)}
+  .bar button[aria-pressed=true]{background:rgba(255,255,255,.17);color:#fff}
+  .dock .save{width:98px;height:62px;border-radius:999px;background:#f5f5f7;color:#111;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .dock button:disabled{opacity:.38}
+  .dock .save:disabled{background:var(--glas);color:var(--ink);box-shadow:var(--glas-rand);opacity:.45}
+
+  /* Kleingedrucktes: ganz unten, ohne Kasten */
+  .info{justify-content:center;padding:2px 16px calc(6px + env(safe-area-inset-bottom));font-size:11px;color:#85858c}
   .info > span:first-child{display:none}
-  .info .textbtn{padding:4px 0;font-size:11px}
+  .info .links{gap:4px}
+  .info a,.info .textbtn{padding:7px 8px;font-size:11px;color:inherit}
 
-  input[type=text]{font-size:16px !important}             /* sonst zoomt iOS beim Antippen */
-  .frow input[type=text]{height:40px}
-  .overlay{padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom))}
-  .foot .btn,.foot .btn-primary{height:44px}
+  /* Dialoge als Blatt von unten */
+  .overlay:not(#edOverlay){padding:40px 0 0;place-items:end stretch}
+  .overlay:not(#edOverlay) .modal{position:relative;width:100%;border-radius:30px 30px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+  .overlay:not(#edOverlay) .modal::before{content:"";position:absolute;left:50%;top:7px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(255,255,255,.28)}
+  .overlay.hidden:not(#edOverlay) .modal{transform:translateY(100%)}
+  .sheet-head{padding:26px 20px 12px}.sheet-head h2{font-size:20px;letter-spacing:-.02em}.sheet-head p{font-size:13px}
+  .mbody{padding:2px 20px 14px}
+  .form{border-radius:18px}
+  .foot{padding:12px 20px 14px;border:0}
+  .foot .btn,.foot .btn-primary{height:50px;font-size:16px;font-weight:600;padding:0 20px}
   .foot .btn-primary{flex:1}
+  #expZip{background:#f5f5f7;color:#111;box-shadow:none}
+  .mbody .seg button{height:36px}
+  input[type=text]{font-size:16px !important}             /* sonst zoomt iOS beim Antippen */
+  .frow input[type=text]{height:40px;border-radius:12px}
   .exp-slide .ib,.dsub .ib{width:36px;height:36px}
-  .toast{bottom:calc(112px + env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
+  .btn{height:40px}
+  .toast{top:calc(66px + env(safe-area-inset-top));bottom:auto;max-width:calc(100% - 24px);white-space:nowrap}
+  .toast[aria-hidden=true]{transform:translate(-50%,-16px)}
 
   /* Retusche */
-  .editor .toolbar{flex-wrap:wrap}
+  .editor .toolbar{flex-wrap:wrap;position:static;padding:calc(10px + env(safe-area-inset-top)) var(--rand) 8px;background:none;border:0}
   .editor .toolbar > div:first-child{flex:1 1 0;min-width:0}
   .editor .toolbar .spacer{display:none}
-  #edReset{order:5;flex-basis:100%;margin:0;padding:2px 0;text-align:left}
-  .ed-tools{bottom:calc(12px + env(safe-area-inset-bottom));width:calc(100% - 24px);gap:8px 14px}
-  .ed-tools .ib{width:40px;height:40px}
-  .ed-size input{width:110px}
+  .editor .toolbar .btn,.editor .toolbar .btn-primary{height:44px;font-size:15px;font-weight:600}
+  #edDone{background:#f5f5f7;color:#111;box-shadow:none}
+  #edReset{order:5;flex-basis:100%;margin:0;padding:2px 0;text-align:left;font-size:13px}
+  .ed-tools{bottom:calc(14px + env(safe-area-inset-bottom));width:calc(100% - 24px);gap:8px 14px;padding:12px;border-radius:26px}
+  .ed-tools .seg button{height:38px;padding:0 18px}
+  .ed-tools .ib{width:44px;height:44px;font-size:20px}
+  .ed-size input{width:120px}
 }
 /* Teilen-Menü: Ordner und Thema braucht man dort nicht */
 .teilen .form .frow:nth-child(1),.teilen .form .frow:nth-child(2){display:none}
 .teilen .form .frow{border-top:0}
 
-/* Querformat am Handy: wenig Höhe, also Beiwerk weg */
-@media (max-height:480px){.info,.tip{display:none}.toolbar{min-height:44px;padding-top:4px;padding-bottom:4px}}
+/* Querformat am Handy: wenig Höhe */
+@media (max-height:480px){.info,.tip{display:none}}
+@media (prefers-reduced-motion:reduce){.overlay.hidden:not(#edOverlay) .modal{transform:none}}
+@media (prefers-reduced-transparency:reduce){:root{--glas:#3a3a3e}.bar{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}}
+@media (prefers-contrast:more){:root{--glas:#2c2c30;--glas-rand:inset 0 0 0 1px rgba(255,255,255,.6)}}
 
 /* Textseite Datenschutz */
 body.text{display:block;overflow:auto;height:auto;font-size:16px;line-height:1.6}

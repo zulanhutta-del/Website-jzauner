@@ -1,6 +1,7 @@
 (function(){
 "use strict";
 const W = 1080;
+const schmal=matchMedia('(max-width:700px)');
 const PS = 0.6;               // preview canvas scale
 const st = {photos:[], fmt:'34', border:40, frame:'#ffffff', gap:28, margin:40, sharpen:'off'};
 let uid = 1, downloads = null, slides = [];
@@ -63,9 +64,10 @@ function paint(ctx,s,scale,srcFor){
 }
 function drawPreview(s){
   touch();
+  if(MTWeb.finger) s.cv.style.touchAction=cells(s).some(c=>c.p&&c.p.w*Math.max(c.w/c.p.w,c.h/c.p.h)*(c.p.z||1)-c.w>c.w*.05)?'none':'pan-x';
   const ctx=s.cv.getContext('2d');
   paint(ctx,s,PS,p=>p.prev);
-  if(s.type==='portrait'){            // placement guide, preview only — never exported
+  if(s.type==='portrait'&&!schmal.matches){   // placement guide, preview only — never exported
     const b=st.border;
     ctx.save();
     ctx.setLineDash([16,11]); ctx.lineWidth=3.5; ctx.strokeStyle='#36d6e0';
@@ -111,7 +113,7 @@ function flip(root,old){
 }
 
 /* ---------- stage ---------- */
-function rebuild(){ slides=buildSlides(list()); renderStage(); renderRail(); updateStat(); }
+function rebuild(){ slides=buildSlides(list()); renderStage(); renderRail(); updateStat(); handySync(); }
 function renderStage(){
   const sc=$('scroller'), old=rects(sc), x=sc.scrollLeft; sc.innerHTML='';
   document.body.classList.toggle('is-demo',!st.photos.length);
@@ -181,6 +183,7 @@ function attachPan(cv,s){
   };
   cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
   cv.addEventListener('click',e=>{ const c=hitCell(s,slidePt(cv,e)); if(c&&!c.p) openPicker(s); });
+  cv.addEventListener('touchstart',e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
   cv.addEventListener('dblclick',e=>{ const c=hitCell(s,slidePt(cv,e)); if(c&&c.p) reset(c.p); });
   cv.addEventListener('wheel',e=>{
     const c=hitCell(s,slidePt(cv,e));
@@ -233,7 +236,7 @@ function renderRail(){
       e.preventDefault(); const j=i+(e.key==='ArrowUp'?-1:1); if(j<0||j>=st.photos.length) return;
       moveTo(i,j); $('plist').children[j].focus();
     });
-    attachSort(li,i);
+    (schmal.matches?attachStrip:attachSort)(li,i);
   });
   $('clearBtn').classList.toggle('hidden', !st.photos.length);
   flip(ol,old);
@@ -274,7 +277,7 @@ $('toastUndo').onclick=undoRemove;
 function updateStat(){
   const n=st.photos.length, m=slides.length;
   $('stat').textContent = n ? n+(n===1?' Foto':' Fotos')+' · '+m+(m===1?' Slide':' Slides')+(storeOK?'':' · wird hier nicht gesichert') : 'Noch keine Fotos';
-  $('tip').textContent = n ? (MTWeb.finger?'Ziehen verschiebt · zwei Finger zoomen · Doppeltipp zurück':'Ziehen verschiebt den Ausschnitt · Mausrad zoomt · Doppelklick setzt zurück') : 'So sieht dein Post aus: Hochformat einzeln, Querformat zu dritt';
+  $('tip').textContent = n ? (MTWeb.finger?'Hoch oder runter ziehen verschiebt · zwei Finger zoomen':'Ziehen verschiebt den Ausschnitt · Mausrad zoomt · Doppelklick setzt zurück') : 'So sieht dein Post aus: Hochformat einzeln, Querformat zu dritt';
   $('fmtDim').textContent=W+' × '+H()+' Pixel';
   $('exportBtn').disabled=!n;
 }
@@ -450,7 +453,7 @@ const floats=matchMedia('(max-width:1040px)');
 const inspDefault=()=>{ let v=null; try{ v=localStorage.getItem('acs.insp'); }catch(e){} showInspector(!floats.matches && v!=='0'); };
 inspDefault(); floats.addEventListener('change',inspDefault);
 // while a sheet is open the window behind it is out of reach
-const syncInert=()=>{ const open=['expOverlay','pickOverlay','edOverlay','draftOverlay'].some(i=>!$(i).classList.contains('hidden')); $('app').inert=open; document.querySelector('body > .toolbar').inert=open; };
+const syncInert=()=>{ const open=['expOverlay','pickOverlay','edOverlay','draftOverlay'].some(i=>!$(i).classList.contains('hidden')); $('app').inert=$('dock').inert=document.querySelector('.info').inert=open; document.querySelector('body > .toolbar').inert=open; };
 ['expOverlay','pickOverlay','edOverlay','draftOverlay'].forEach(i=>new MutationObserver(syncInert).observe($(i),{attributes:true,attributeFilter:['class']}));
 $('prevBtn').onclick=()=>step(-1); $('nextBtn').onclick=()=>step(1);
 document.addEventListener('keydown',e=>{
@@ -1195,8 +1198,8 @@ async function deleteDraft(d){
 }
 async function openDrafts(){ await saveNow(); await renderDrafts(); $('draftOverlay').classList.remove('hidden'); }
 function closeDrafts(){ if(document.activeElement) document.activeElement.blur(); $('draftOverlay').classList.add('hidden'); }
-$('draftsBtn').onclick=openDrafts; $('draftClose').onclick=closeDrafts; $('newBtn').onclick=newPost;
-$('draftNew').onclick=()=>{ closeDrafts(); newPost(); };
+$('draftsBtn').onclick=openDrafts; $('draftClose').onclick=closeDrafts;
+$('draftNew').onclick=()=>{ $('newFile').click(); closeDrafts(); };
 $('draftOverlay').addEventListener('click',e=>{ if(e.target.id==='draftOverlay') closeDrafts(); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&saveTimer) saveNow(); });
 window.MyTemplateSave=()=>saveNow();            // called by the Mac app before it quits
@@ -1208,6 +1211,119 @@ async function resume(){
     if(d&&!st.photos.length) await openDraft(d.id);
   }catch(e){ storeFailed(e); }
 }
+
+/* ---------- Handy-Oberfläche (wird von bauen.py in app.js eingesetzt und kennt deshalb st, slides, openEditor …) ----------
+   Oben: Entwürfe · Titel · Neu.  Unten: Fotos · Layout | Sichern.  Beide Bereiche sind flach, die Vorschau rückt zusammen und bleibt ganz sichtbar. */
+let panel=null, wahl=null, param='format';
+
+function setPanel(name){
+  const alt=panel; panel=schmal.matches?name:null;
+  // Wechsel zwischen zwei offenen Bereichen: Fläche bleibt stehen, nur der Inhalt blendet um
+  document.body.classList.toggle('wechsel',!!(alt&&panel&&alt!==panel));
+  document.body.classList.toggle('p-photos',panel==='photos');
+  document.body.classList.toggle('p-layout',panel==='layout');
+  $('tabPhotos').setAttribute('aria-pressed',panel==='photos');
+  $('tabLayout').setAttribute('aria-pressed',panel==='layout');
+  if(panel==='layout') setParam(param);
+}
+MTWeb.sheet=setPanel;
+$('tabPhotos').onclick=()=>{ if(!st.photos.length) return $('file').click(); setPanel(panel==='photos'?null:'photos'); };
+$('tabLayout').onclick=()=>setPanel(panel==='layout'?null:'layout');
+$('tabSave').onclick=()=>$('exportBtn').click();
+$('leerBtn').onclick=()=>$('file').click();
+
+/* Neu: erst Fotos wählen, dann beginnt das neue Carousel. Abbrechen ändert nichts, der alte Post liegt in den Entwürfen. */
+$('newBtn').onclick=()=>$('newFile').click();
+$('newFile').addEventListener('change',async e=>{
+  const fs=[...e.target.files]; e.target.value=''; if(!fs.length) return;
+  if(st.photos.length) await newPost();
+  $('scroller').scrollLeft=0; handleFiles(fs);
+});
+
+/* Layout: immer nur ein Wert, live am Foto */
+const PARAMS=[
+  ['format','Format','<rect x="6" y="3.5" width="12" height="17" rx="2.5"/>'],
+  ['border','Hochformat','<rect x="5" y="3" width="14" height="18" rx="2.5"/><rect x="8" y="6" width="8" height="12" rx=".8"/>'],
+  ['margin','Querformat','<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><rect x="6" y="8.5" width="12" height="7" rx=".8"/>'],
+  ['gap','Abstand','<rect x="4.5" y="3.5" width="15" height="6" rx="1.5"/><rect x="4.5" y="14.5" width="15" height="6" rx="1.5"/><path d="M12 11v2"/>'],
+  ['farbe','Farbe','<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>']
+];
+const symbol=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const insp=$('inspector'), teil={format:$('fmtSeg').closest('.group'),border:$('border').closest('.row'),margin:$('margin').closest('.row'),gap:$('gap').closest('.row'),farbe:$('frameSw').closest('.group')};
+const leiste=document.createElement('div'); leiste.className='params';
+PARAMS.forEach(([k,name,bild])=>{ const b=document.createElement('button'); b.dataset.p=k; b.innerHTML=symbol(bild); const s=document.createElement('span'); s.textContent=name; b.append(s); b.onclick=()=>setParam(k); leiste.append(b); });
+insp.append(leiste);
+const typ={border:'portrait',margin:'stack',gap:'stack'};
+function setParam(k){
+  param=k;
+  Object.entries(teil).forEach(([n,e])=>{ e.classList.toggle('an',n===k); });
+  insp.querySelectorAll('.group').forEach(g=>g.classList.toggle('mit',g.classList.contains('an')||!!g.querySelector('.an')));
+  [...leiste.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===k));
+  // passende Slide zeigen, damit man die Änderung sieht
+  if(typ[k]&&slides[aktuell()]&&slides[aktuell()].type!==typ[k]){ const i=slides.findIndex(s=>s.type===typ[k]); if(i>=0) zeige(i); }
+}
+
+/* Blättern: Wischen, Seitenpunkte zeigen die Position, Tippen links/rechts blättert (wie der Seitenindikator in iOS) */
+function aktuell(){ const sc=$('scroller'), m=sc.scrollLeft+sc.clientWidth/2; let best=0, d=Infinity; [...sc.children].forEach((f,i)=>{ const x=Math.abs(f.offsetLeft-sc.offsetLeft+f.offsetWidth/2-m); if(x<d){ d=x; best=i; } }); return best; }
+function zeige(i){ const sc=$('scroller'), f=sc.children[Math.max(0,Math.min(slides.length-1,i))]; if(f) sc.scrollTo({left:f.offsetLeft-sc.offsetLeft+f.offsetWidth/2-sc.clientWidth/2,behavior:calm.matches?'auto':'smooth'}); }
+function punkte(){
+  const p=$('dots'), n=slides.length, i=aktuell(); p.setAttribute('aria-label','Slide '+(i+1)+' / '+n);
+  if(n>12){ p.textContent=(i+1)+' / '+n; return; }
+  if(p.childElementCount!==n||p.firstChild&&p.firstChild.nodeType===3){ p.textContent=''; for(let k=0;k<n;k++) p.append(document.createElement('i')); }
+  [...p.children].forEach((e,k)=>e.classList.toggle('on',k===i));
+}
+$('dots').onclick=e=>{ const r=$('dots').getBoundingClientRect(); zeige(aktuell()+(e.clientX<r.left+r.width/2?-1:1)); };
+let warte=0, hinweisUhr=0;
+$('scroller').addEventListener('scroll',()=>{ if(!schmal.matches||warte) return; warte=requestAnimationFrame(()=>{ warte=0; punkte(); folge(); }); },{passive:true});
+
+/* Fotostreifen: antippen wählt, gedrückt halten und ziehen sortiert um */
+const pacts=document.createElement('div'); pacts.className='pacts';
+const pa=(icon,name,fn)=>{ const b=document.createElement('button'); b.innerHTML=svg(icon); const s=document.createElement('span'); s.textContent=name; b.append(s); b.onclick=()=>wahl&&fn(wahl); pacts.append(b); return s; };
+pa('brush','Retusche',p=>openEditor(p));
+const dreh=pa('swap','Als Querformat',p=>{ p.orient=p.orient==='P'?'L':'P'; rebuild(); zeige(slides.findIndex(s=>s.photos.includes(p))); });
+pa('trash','Entfernen',p=>removePhotos([p]));
+document.querySelector('.photos').append(pacts);
+function waehle(p){
+  wahl=p||null; const ol=$('plist');
+  [...ol.children].forEach((li,i)=>li.classList.toggle('sel',st.photos[i]===wahl));
+  if(wahl) dreh.textContent=wahl.orient==='P'?'Als Querformat':'Als Hochformat';
+  const li=ol.querySelector('.sel'); if(li&&panel==='photos'){ const x=li.offsetLeft-ol.offsetLeft; if(x<ol.scrollLeft||x+li.offsetWidth>ol.scrollLeft+ol.clientWidth) ol.scrollTo({left:x-ol.clientWidth/2+li.offsetWidth/2,behavior:'smooth'}); }
+}
+function folge(){ const s=slides[aktuell()]; if(s&&st.photos.length&&!(wahl&&s.photos.includes(wahl))) waehle(s.photos[0]); }
+function attachStrip(li,i){
+  let d=null, t=0; const ol=$('plist');
+  li.addEventListener('click',()=>{ const p=st.photos[i]; waehle(p); zeige(slides.findIndex(s=>s.photos.includes(p))); });
+  li.addEventListener('contextmenu',e=>e.preventDefault());
+  li.addEventListener('touchmove',e=>{ if(d&&d.on) e.preventDefault(); },{passive:false});
+  li.addEventListener('pointerdown',e=>{
+    if(e.button!==0||st.photos.length<2) return;
+    d={x:e.clientX,y:e.clientY,on:false,to:i}; const id=e.pointerId;
+    t=setTimeout(()=>{ if(!d) return; d.on=true; d.w=li.offsetWidth+8; try{ li.setPointerCapture(id); }catch(_){} ol.classList.add('sorting'); li.classList.add('lift'); li.style.transform='scale(1.08)'; },260);
+  });
+  li.addEventListener('pointermove',e=>{
+    if(!d) return; const dx=e.clientX-d.x;
+    if(!d.on){ if(Math.hypot(dx,e.clientY-d.y)>8){ clearTimeout(t); d=null; } return; }
+    const x=Math.max(-i*d.w-14,Math.min((st.photos.length-1-i)*d.w+14,dx));
+    li.style.transform='translateX('+x+'px) scale(1.08)';
+    d.to=Math.max(0,Math.min(st.photos.length-1,i+Math.round(x/d.w)));
+    [...ol.children].forEach((o,k)=>{ if(o===li) return; const s=k>i&&k<=d.to?-1:k<i&&k>=d.to?1:0; o.style.transform=s?'translateX('+s*d.w+'px)':''; });
+  });
+  const end=ok=>{ clearTimeout(t); if(!d) return; const {on,to}=d; d=null; if(!on) return; const p=st.photos[i]; if(ok&&to!==i){ moveTo(i,to); waehle(p); zeige(slides.findIndex(s=>s.photos.includes(p))); } else { renderRail(); } };
+  li.addEventListener('pointerup',()=>end(true)); li.addEventListener('pointercancel',()=>end(false));
+}
+
+/* nach jedem Neuaufbau */
+function handySync(){
+  const n=st.photos.length;
+  document.body.style.setProperty('--ar',H()/W);
+  $('tabSave').disabled=!n; $('tabLayout').disabled=!n;
+  if(!n&&panel) setPanel(null);
+  if(!schmal.matches) return;
+  if(wahl&&!st.photos.includes(wahl)) wahl=null;
+  punkte(); if(wahl) waehle(wahl); else folge();
+  if(!$('pHint').classList.contains('hidden')){ setPanel('photos'); clearTimeout(hinweisUhr); hinweisUhr=setTimeout(()=>$('pHint').classList.add('hidden'),7000); }
+}
+schmal.addEventListener('change',()=>{ setPanel(null); rebuild(); });
 
 /* ---------- boot ---------- */
 loadSettings();

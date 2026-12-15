@@ -23,7 +23,7 @@ const EN={
 'Als Querformat verwenden':'Use as landscape','Als Hochformat verwenden':'Use as portrait','Retuschieren':'Retouch','Retuschiert, erneut bearbeiten':'Retouched, edit again','Entfernen':'Remove','Retuschiert':'Retouched',
 'Foto entfernt':'Photo removed','Noch keine Fotos':'No photos yet','Lade Foto':'Loading photo',
 'Ziehen verschiebt den Ausschnitt · Mausrad zoomt · Doppelklick setzt zurück':'Drag to move the crop · scroll to zoom · double-click to reset',
-'Ziehen verschiebt · zwei Finger zoomen · Doppeltipp zurück':'Drag to move · pinch to zoom · double-tap to reset',
+'Hoch oder runter ziehen verschiebt · zwei Finger zoomen':'Drag up or down to move · pinch to zoom',
 'So sieht dein Post aus: Hochformat einzeln, Querformat zu dritt':'Your post: portrait photos alone, landscape photos in threes',
 'Eigene Farbe':'Custom color','Eigene Rahmenfarbe':'Custom frame color','Weiß':'White','Warmweiß':'Warm white','Schwarz':'Black','Anthrazit':'Anthracite',
 'Rahmen Weiß':'Frame white','Rahmen Warmweiß':'Frame warm white','Rahmen Schwarz':'Frame black','Rahmen Anthrazit':'Frame anthracite',
@@ -39,6 +39,8 @@ const EN={
 'Stelle übermalen und loslassen, dann verschwindet sie':'Paint over a spot and let go to remove it','Retuschiere …':'Retouching …','Retusche fehlgeschlagen.':'Retouching failed.',
 'Entfernt.':'Removed.','Entfernt (geglättet, keine passende Struktur in der Nähe).':'Removed (smoothed, no matching texture nearby).','Rückgängig gemacht.':'Undone.',
 'Nochmal klicken: Original wiederherstellen':'Click again to restore the original','Original wiederhergestellt.':'Original restored.',
+'Neu':'New','Neu …':'New …','Sichern …':'Save …','Slides sichern':'Save slides','Neues Carousel':'New carousel','Sichern':'Save','Fotos auswählen':'Choose photos','Hochformat wird eine eigene Slide, Querformat kommt zu dritt.':'Portrait photos get their own slide, landscape photos come in threes.',
+'Farbe':'Color','Als Querformat':'Make landscape','Als Hochformat':'Make portrait','· Hochformat':'· Portrait','· Querformat':'· Landscape',
 'Ohne Thema':'Untitled','Kopie':'copy','Entwurf wird geöffnet …':'Opening draft …','Ein Foto fehlt in diesem Entwurf.':'One photo is missing in this draft.',
 'Noch keine Entwürfe. Sobald du Fotos hinzufügst, wird dein Post hier gesichert.':'No drafts yet. Your post is saved here as soon as you add photos.','Duplizieren':'Duplicate','Löschen':'Delete',
 '1 Datei ließ sich nicht öffnen. Speichere sie als JPG und füge sie erneut hinzu.':'1 file could not be opened. Save it as JPG and add it again.'

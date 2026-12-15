@@ -21,12 +21,12 @@
     <div class="stat" id="stat"></div>
   </div>
   <div class="spacer"></div>
-  <button class="ib" id="newBtn" aria-label="Neuer Post" title="Neuer Post"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h10a2.5 2.5 0 0 0 2.5-2.5v-5"/><path d="m10 14 .6-2.8 7.6-7.6a1.6 1.6 0 0 1 2.2 2.2l-7.6 7.6z"/></svg></button>
+  <button class="btn-primary" id="newBtn" aria-label="Neues Carousel" title="Neues Carousel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Neu</span></button>
   <button class="btn" id="draftsBtn">Entwürfe</button>
   <button class="ib" id="inspBtn" aria-label="Einstellungen ein- oder ausblenden" title="Einstellungen ein- oder ausblenden" aria-controls="inspector">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M15 4.5v15"/></svg>
   </button>
-  <button class="btn-primary" id="exportBtn">Exportieren …</button>
+  <button class="btn-primary" id="exportBtn">Sichern …</button>
 </header>
 
 <main id="app">
@@ -45,7 +45,9 @@
     <div class="scroller" id="scroller"></div>
     <button class="glass" id="prevBtn" aria-label="Vorherige Slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
     <button class="glass" id="nextBtn" aria-label="Nächste Slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+    <button class="dots" id="dots"></button>
     <p class="tip" id="tip"></p>
+    <div class="leer"><button id="leerBtn">Fotos auswählen</button><p>Hochformat wird eine eigene Slide, Querformat kommt zu dritt.</p></div>
   </section>
 
   <aside class="side inspector" id="inspector" aria-label="Einstellungen">
@@ -57,14 +59,14 @@
     <div class="group">
       <h2>Hochformat</h2>
       <div class="card">
-        <label class="row" for="border"><span class="lbl">Rahmen <span id="borderVal">40 px</span></span><input type="range" id="border" min="0" max="120" step="2" value="40"></label>
+        <label class="row" for="border"><span class="lbl"><b>Rahmen<i class="nurhandy"> · Hochformat</i></b><span id="borderVal">40 px</span></span><input type="range" id="border" min="0" max="120" step="2" value="40"></label>
       </div>
     </div>
     <div class="group">
       <h2>Querformat</h2>
       <div class="card">
-        <label class="row" for="margin"><span class="lbl">Rahmen <span id="marginVal">40 px</span></span><input type="range" id="margin" min="0" max="80" step="2" value="40"></label>
-        <label class="row" for="gap"><span class="lbl">Abstand <span id="gapVal">28 px</span></span><input type="range" id="gap" min="0" max="40" step="2" value="28"></label>
+        <label class="row" for="margin"><span class="lbl"><b>Rahmen<i class="nurhandy"> · Querformat</i></b><span id="marginVal">40 px</span></span><input type="range" id="margin" min="0" max="80" step="2" value="40"></label>
+        <label class="row" for="gap"><span class="lbl"><b>Abstand<i class="nurhandy"> · Querformat</i></b><span id="gapVal">28 px</span></span><input type="range" id="gap" min="0" max="40" step="2" value="28"></label>
       </div>
     </div>
     <div class="group">
@@ -73,11 +75,14 @@
     </div>
   </aside>
 </main>
-<nav class="tabs" id="tabs" aria-label="Bereiche">
-  <button id="tabPhotos" aria-controls="app" aria-expanded="false">Fotos</button>
-  <label class="btn-primary" id="tabAdd" for="file">Fotos hinzufügen</label>
-  <button id="tabLayout" aria-controls="inspector" aria-expanded="false">Layout</button>
+<nav class="dock" id="dock" aria-label="Bereiche">
+  <div class="bar">
+    <button id="tabPhotos" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3.5"/><circle cx="8.3" cy="9.6" r="1.5"/><path d="m3.5 17 4.8-4.3a1.6 1.6 0 0 1 2.1 0l2.7 2.4 2-1.8a1.6 1.6 0 0 1 2.1 0l3.4 3"/></svg><span>Fotos</span></button>
+    <button id="tabLayout" aria-pressed="false" aria-controls="inspector"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3.5 7h9M17.5 7h3M3.5 12h3M11.5 12h9M3.5 17h9M17.5 17h3"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="12" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg><span>Layout</span></button>
+  </div>
+  <button class="save" id="tabSave" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M8 10.8l4 4 4-4M8 8H6.5A2.5 2.5 0 0 0 4 10.500v7A2.500 2.500 0 0 0 6.500 20h11a2.500 2.500 0 0 0 2.500-2.500v-7A2.500 2.500 0 0 0 17.500 8H16"/></svg><span>Sichern</span></button>
 </nav>
+<input type="file" id="newFile" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple class="vh" tabindex="-1" aria-hidden="true">
 <footer class="info">
   <span>Deine Fotos bleiben auf deinem Gerät.</span>
   <span class="links"><a href="https://www.instagram.com/jzauner_/" target="_blank" rel="noopener">@jzauner_</a><a href="/mytemplate/datenschutz.html">Datenschutz</a><a href="https://www.julianzauner.at/impressum.html">Impressum</a><button class="textbtn" id="langBtn" lang="en">English</button></span>
@@ -85,7 +90,7 @@
 
 <div class="overlay hidden" id="expOverlay">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="expTitle">
-    <div class="sheet-head"><h2 id="expTitle">Slides exportieren</h2><p id="expInfo"></p></div>
+    <div class="sheet-head"><h2 id="expTitle">Slides sichern</h2><p id="expInfo"></p></div>
     <div class="mbody">
       <div class="exp-grid" id="expGrid"></div>
       <div class="form">
@@ -107,7 +112,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="draftTitle">
     <div class="sheet-head"><h2 id="draftTitle">Entwürfe</h2><p>Jeder Post sichert sich automatisch.</p></div>
     <div class="mbody"><div class="pick-grid drafts" id="draftGrid"></div></div>
-    <div class="foot"><button class="btn" id="draftNew">Neuer Post</button><div class="spacer"></div><button class="btn" id="draftClose">Schließen</button></div>
+    <div class="foot"><button class="btn" id="draftNew">Neu …</button><div class="spacer"></div><button class="btn" id="draftClose">Schließen</button></div>
   </div>
 </div>
 
