@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<title>MyTemplate – Instagram carousels for car photographers</title>
+<meta name="description" content="Turn your photos into clean white-framed Instagram carousels. Free, in your browser. Your photos never leave your device.">
+<meta name="theme-color" content="#1e1e20">
+<meta name="apple-mobile-web-app-title" content="MyTemplate">
+<link rel="apple-touch-icon" href="/mytemplate/icon-180.png">
+<link rel="icon" href="/mytemplate/icon-180.png">
+<link rel="manifest" href="/mytemplate/site.webmanifest">
+<link rel="stylesheet" href="/mytemplate/app.css">
+</head>
+<body>
+<header class="toolbar">
+  <div>
+    <h1>MyTemplate</h1>
+    <div class="stat" id="stat"></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="ib" id="newBtn" aria-label="Neuer Post" title="Neuer Post"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h10a2.5 2.5 0 0 0 2.5-2.5v-5"/><path d="m10 14 .6-2.8 7.6-7.6a1.6 1.6 0 0 1 2.2 2.2l-7.6 7.6z"/></svg></button>
+  <button class="btn" id="draftsBtn">Entwürfe</button>
+  <button class="ib" id="inspBtn" aria-label="Einstellungen ein- oder ausblenden" title="Einstellungen ein- oder ausblenden" aria-controls="inspector">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M15 4.5v15"/></svg>
+  </button>
+  <button class="btn-primary" id="exportBtn">Exportieren …</button>
+</header>
+
+<main id="app">
+  <aside class="side photos" aria-label="Fotos">
+    <div class="side-head"><h2>Fotos</h2><button class="textbtn hidden" id="clearBtn">Alle entfernen</button></div>
+    <label class="drop" id="drop" for="file" tabindex="0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <b>Fotos hinzufügen</b><span>oder hierher ziehen</span>
+    </label>
+    <input type="file" id="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple class="vh">
+    <p class="hint hidden" id="pHint" role="status"></p>
+    <ol class="plist" id="plist"></ol>
+  </aside>
+
+  <section class="stage" id="stage" aria-label="Vorschau">
+    <div class="scroller" id="scroller"></div>
+    <button class="glass" id="prevBtn" aria-label="Vorherige Slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+    <button class="glass" id="nextBtn" aria-label="Nächste Slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+    <p class="tip" id="tip"></p>
+  </section>
+
+  <aside class="side inspector" id="inspector" aria-label="Einstellungen">
+    <div class="group">
+      <h2>Format</h2>
+      <div class="seg" id="fmtSeg"><button data-f="34" class="on">3:4</button><button data-f="45">4:5</button></div>
+      <p class="sub" id="fmtDim"></p>
+    </div>
+    <div class="group">
+      <h2>Hochformat</h2>
+      <div class="card">
+        <label class="row" for="border"><span class="lbl">Rahmen <span id="borderVal">40 px</span></span><input type="range" id="border" min="0" max="120" step="2" value="40"></label>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Querformat</h2>
+      <div class="card">
+        <label class="row" for="margin"><span class="lbl">Rahmen <span id="marginVal">40 px</span></span><input type="range" id="margin" min="0" max="80" step="2" value="40"></label>
+        <label class="row" for="gap"><span class="lbl">Abstand <span id="gapVal">28 px</span></span><input type="range" id="gap" min="0" max="40" step="2" value="28"></label>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Rahmenfarbe</h2>
+      <div class="card"><div class="swatches" id="frameSw"></div></div>
+    </div>
+  </aside>
+</main>
+<nav class="tabs" id="tabs" aria-label="Bereiche">
+  <button id="tabPhotos" aria-controls="app" aria-expanded="false">Fotos</button>
+  <label class="btn-primary" id="tabAdd" for="file">Fotos hinzufügen</label>
+  <button id="tabLayout" aria-controls="inspector" aria-expanded="false">Layout</button>
+</nav>
+<footer class="info">
+  <span>Deine Fotos bleiben auf deinem Gerät.</span>
+  <span class="links"><a href="https://www.instagram.com/jzauner_/" target="_blank" rel="noopener">@jzauner_</a><a href="/mytemplate/datenschutz.html">Datenschutz</a><a href="https://www.julianzauner.at/impressum.html">Impressum</a><button class="textbtn" id="langBtn" lang="en">English</button></span>
+</footer>
+
+<div class="overlay hidden" id="expOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <div class="sheet-head"><h2 id="expTitle">Slides exportieren</h2><p id="expInfo"></p></div>
+    <div class="mbody">
+      <div class="exp-grid" id="expGrid"></div>
+      <div class="form">
+        <div class="frow"><label for="expTheme">Thema</label><div class="v"><input type="text" id="expTheme" maxlength="48" autocomplete="off" placeholder="z. B. Nachtshooting"><span id="expThemeSrc"></span></div></div>
+        <div class="frow"><span class="k">Ordner</span><p class="exp-path v" id="expPath"></p><button class="btn hidden" id="expPick">Ändern …</button></div>
+        <div class="frow"><span class="k">Nachschärfen</span><div class="seg" id="sharpSeg"><button data-s="off" class="on">Aus</button><button data-s="leicht">Leicht</button><button data-s="stark">Stark</button></div></div>
+      </div>
+    </div>
+    <div class="foot">
+      <span class="msg" id="expMsg" role="status"></span>
+      <button class="btn hidden" id="expShow">Im Finder zeigen</button>
+      <button class="btn" id="expClose">Schließen</button>
+      <button class="btn-primary" id="expZip"><span id="expZipLabel">Als ZIP laden</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="draftOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="draftTitle">
+    <div class="sheet-head"><h2 id="draftTitle">Entwürfe</h2><p>Jeder Post sichert sich automatisch.</p></div>
+    <div class="mbody"><div class="pick-grid drafts" id="draftGrid"></div></div>
+    <div class="foot"><button class="btn" id="draftNew">Neuer Post</button><div class="spacer"></div><button class="btn" id="draftClose">Schließen</button></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pickOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="sheet-head"><h2 id="pickTitle">Foto einfügen</h2><p>Hochformat-Fotos werden zum Streifen. Den Ausschnitt ziehst du danach in der Vorschau zurecht.</p></div>
+    <div class="mbody"><div class="pick-grid" id="pickGrid"></div></div>
+    <div class="foot">
+      <label class="btn" id="pickUpload" for="pickFile" tabindex="0">Neues Foto …</label>
+      <div class="spacer"></div>
+      <button class="btn" id="pickClose">Abbrechen</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="pickFile" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" class="vh">
+
+<div class="overlay hidden" id="edOverlay">
+  <div class="editor" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+    <div class="toolbar">
+      <div><h1 id="edTitle" role="heading" aria-level="2">Retusche</h1><div class="stat" id="edMsg" role="status"></div></div>
+      <div class="spacer"></div>
+      <button class="textbtn" id="edReset">Alle Retuschen verwerfen</button>
+      <button class="btn" id="edUndo" title="Rückgängig (⌘Z)">Rückgängig</button>
+      <button class="btn-primary" id="edDone">Fertig</button>
+    </div>
+    <div class="ed-stage" id="edStage">
+      <canvas id="edCanvas"></canvas>
+      <div class="ed-tools" id="edTools">
+        <div class="seg" id="edTool"><button data-t="brush" class="on" title="Pinsel (B)">Pinsel</button><button data-t="hand" title="Verschieben (H oder Leertaste halten)">Hand</button></div>
+        <label class="ed-size" for="edSize" title="Pinselgröße ( [ und ] )">Größe <input type="range" id="edSize" min="6" max="160" value="30"><span id="edSizeVal">30 px</span></label>
+        <div class="ed-grp">
+          <button class="ib" id="edZoomOut" aria-label="Herauszoomen">−</button>
+          <button class="textbtn" id="edFit">Einpassen</button>
+          <button class="ib" id="edZoomIn" aria-label="Hineinzoomen">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-hidden="true"><span id="toastText"></span><button class="btn" id="toastUndo">Widerrufen</button></div>
+
+<script src="/mytemplate/jszip.min.js"></script>
+<script src="/mytemplate/sprache.js"></script>
+<script src="/mytemplate/web.js"></script>
+<script src="/mytemplate/app.js"></script>
+</body>
+</html>
