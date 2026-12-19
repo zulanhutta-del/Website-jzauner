@@ -44,7 +44,7 @@
    "link": "https://www.zellamsee-kaprun.com/en/events/fat-ice-race",
    "quelle": "Zell am See-Kaprun",
    "status": "offiziell",
-   "bild": "jz_xbow",
+   "bild": "icerace2",
    "highlight": true
   },
   {
@@ -154,7 +154,7 @@
    "link": "https://oldtimer-4you.de/anzeige/teilemaerkte/oldtimer-teile-und-fahrzeugmarkt-bad-ischl-3-april-2027/",
    "quelle": "Oldtimer-4you",
    "status": "kalender",
-   "bild": "teile"
+   "bild": "ischlmuseum"
   },
   {
    "id": "rundstreckentrophy-2027",
@@ -171,7 +171,7 @@
    "link": "https://austria-motorsport.at/events",
    "quelle": "Austria Motorsport",
    "status": "offiziell",
-   "bild": "jz_strecke",
+   "bild": "ringrennen",
    "highlight": true
   },
   {
@@ -344,7 +344,7 @@
    "link": "https://bergpreis.at/",
    "quelle": "Großglockner Bergpreis",
    "status": "offiziell",
-   "bild": "vespa"
+   "bild": "glockner"
   },
   {
    "id": "osternach-2027",
@@ -561,7 +561,7 @@
    "link": "https://www.oberoesterreich.at/oesterreich-veranstaltung/detail/430286586/oldtimertreffen-und-handwerkertag.html",
    "quelle": "Oberösterreich Tourismus",
    "status": "offiziell",
-   "bild": "oldtimerreihe"
+   "bild": "stehrerhof"
   },
   {
    "id": "muehlstein-rallye-2027",
@@ -595,7 +595,7 @@
    "link": "https://www.motortag.at/",
    "quelle": "Motortag",
    "status": "offiziell",
-   "bild": "jz_rauch",
+   "bild": "ring",
    "highlight": true
   },
   {
@@ -701,7 +701,7 @@
    "link": "https://austria-motorsport.at/events",
    "quelle": "Austria Motorsport und ADAC",
    "status": "offiziell",
-   "bild": "jz_cup",
+   "bild": "ringadac",
    "highlight": true
   },
   {
@@ -719,7 +719,7 @@
    "link": "https://www.schnappen.at/oesterreich/index.php/veranstaltungen/event/1963-volkswagen-oldtimer",
    "quelle": "Schnappen.at",
    "status": "kalender",
-   "bild": "bulliorange"
+   "bild": "postalm"
   },
   {
    "id": "rottenbach-2027",
@@ -770,7 +770,7 @@
    "link": "https://oldtimer-4you.de/anzeige/oldtimer-treffen/25-oldtimer-traktor-wm-2027-am-grossglockner-16-19-september-2027/",
    "quelle": "Oldtimer-4you",
    "status": "kalender",
-   "bild": "traktor"
+   "bild": "glocknerstrasse"
   },
   {
    "id": "flachgau-classic-2027",
@@ -854,7 +854,7 @@
    "link": "https://www.reischl-speed-academy.de/",
    "quelle": "Reischl Speed Academy",
    "status": "offiziell",
-   "bild": "jz_pantera"
+   "bild": "ringsee"
   },
   {
    "id": "histo-cup-finale-2027",
@@ -871,7 +871,7 @@
    "link": "https://www.histocup.com/2026/11/02/vorfreude-auf-2027-unsere-kalender-sind-da-und-wir-feiern-30-jahre-histo-cup/",
    "quelle": "Histo Cup",
    "status": "offiziell",
-   "bild": "jz_klassik",
+   "bild": "ringluft",
    "highlight": true
   },
   {
@@ -950,7 +950,8 @@
    "titel": "Roßfeldrennen Berchtesgaden",
    "ort": "Roßfeld-Panoramastraße",
    "hinweis": "Die letzte Ausgabe war für Juni 2026 angesetzt. Für 2027 ist kein Termin zu finden.",
-   "link": "https://events.classic-portal.com/oldtimer-event/internationaler-edelweiss-bergpreis-rossfeld-berchtesgaden/"
+   "link": "https://events.classic-portal.com/oldtimer-event/internationaler-edelweiss-bergpreis-rossfeld-berchtesgaden/",
+   "bild": "rossfeld"
   },
   {
    "id": "offen-schoerfling",
@@ -999,7 +1000,7 @@
    "lat": 47.27248,
    "lon": 12.76614,
    "link": "https://www.oldtimer-museum.at/",
-   "bild": "bullilicht"
+   "bild": "voetter"
   }
  ]
 }

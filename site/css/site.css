@@ -492,16 +492,19 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
 .hero__cap .cap span { color: rgba(255, 255, 255, .45); }
 @media (max-width: 759px) { .hero__cap { margin: 4px 0 0; } .hero__cap .cap { font-size: .6875rem; } }
 
-/* Slide 3: unscharfer Nah-Ausschnitt aus Julians LocScouter (Sonnenbahn), abgedunkelt wie ein Foto */
-.hero__slide--ai .hero__media { background: #0b0703; }
-.hero__slide--ai .hero__media img { object-fit: cover; object-position: 50% 50%; }
+/* Slide 3: Julians CarEvents-App läuft als Bildschirmaufnahme im Handyformat, davor unscharfer dunkler Hintergrund aus der App */
+.hero__slide--ai .hero__media { background: #07080a; overflow: hidden; }
+.hero__app-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9; }
+/* Höhe: von unter der Kopfzeile bis knapp über die Tabs (--side-top misst site.js) */
+.hero__app-vid { --app-h: min(860px, calc(var(--side-top, 70vh) - var(--header-h) - 6vh)); position: absolute; top: calc(var(--header-h) + 3vh); height: var(--app-h); aspect-ratio: 540 / 1174; width: auto; object-fit: cover;
+  right: max(16px, calc(var(--side-mid, 20vw) - var(--app-h) * 540 / 1174 / 2)); /* mittig über der Tab-Spalte */
+  border-radius: min(5vh, 58px); background: #f4f4f4; box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08); }
 .hero__slide--ai::after { background:
-  linear-gradient(to bottom, rgba(7, 8, 12, .55) 0, rgba(7, 8, 12, 0) 24%),
-  linear-gradient(to right, rgba(10, 7, 5, .55) 0, rgba(10, 7, 5, 0) 45%),
-  linear-gradient(to top, rgba(7, 8, 12, .95) 0, rgba(10, 7, 5, .55) 24%, rgba(10, 7, 5, 0) 46%); }
+  linear-gradient(to bottom, rgba(7, 8, 12, .55) 0, rgba(7, 8, 12, 0) 22%),
+  linear-gradient(to top, rgba(7, 8, 12, .95) 0, rgba(7, 8, 12, .6) 22%, rgba(7, 8, 12, 0) 48%); }
 @media (max-width: 759px) {
-  .hero__slide--ai .hero__media picture { height: 76%; -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent); mask-image: linear-gradient(to bottom, #000 62%, transparent); }
-  .hero__slide--ai .hero__media img { object-position: 86% 50%; }
+  .hero__app-vid { right: auto; left: 50%; transform: translateX(-50%); top: calc(var(--tabs-bottom, 134px) + 16px); height: max(220px, calc(var(--ui-top, 60svh) - var(--tabs-bottom, 134px) - 28px)); border-radius: 4.6svh;
+    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); box-shadow: none; }
 }
 
 /* Kontakt-Hinweisseite (schwarz, zentriert) und angeglichener Kontaktbereich unten */

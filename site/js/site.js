@@ -78,6 +78,13 @@
       const w = probe.getBoundingClientRect().width; probe.remove();
       const size = Math.min(avail / w * 100 * .985, innerHeight * .29) * .70; // 30 % kleiner als die volle Breite (Julian, 2026-11-24: 18 %, danach nochmals 15 %)
       hero.style.setProperty("--fit", size.toFixed(1) + "px");
+      // Oberkante der Bedienelemente unten (Text links, Tabs rechts): das App-Video auf Folie 3 endet darüber
+      requestAnimationFrame(() => {
+        const h = hero.getBoundingClientRect(), ui = $(".hero__bottom", hero)?.getBoundingClientRect(), side = $(".hero__side", hero)?.getBoundingClientRect();
+        if (ui) hero.style.setProperty("--ui-top", Math.round(ui.top - h.top) + "px");
+        const tabs = $(".tabs", hero)?.getBoundingClientRect(); if (tabs) hero.style.setProperty("--tabs-bottom", Math.round(tabs.bottom - h.top) + "px"); // am Handy sitzen die Tabs oben
+        if (side) { hero.style.setProperty("--side-top", Math.round(side.top - h.top) + "px"); hero.style.setProperty("--side-mid", Math.round(h.right - (side.left + side.right) / 2) + "px"); }
+      });
     };
     d.fonts?.ready.then(fit); addEventListener("resize", fit); fit();
     $$(".word", hero).forEach((w) => { if (!reduce) word(w); });
@@ -124,6 +131,7 @@
       shutter(s);
       hero.dataset.mode = s.dataset.key;
       slides.forEach((x, j) => x.setAttribute("aria-hidden", String(j !== cur)));
+      slides.forEach((x, j) => { const v = $("video", x); if (!v) return; if (j === cur && !reduce) v.play().catch(() => {}); else v.pause(); }); // App-Video nur auf der aktiven Folie
       if (s.dataset.key === "photo") { if (!burstDone) burst(); else { showFrame(frames.length - 1, false); } }
       setStacks(s.dataset.key, s.dataset.key === "photo" ? frames.findIndex((f) => f.classList.contains("is-on")) : undefined);
       runBar(cur); schedule();
