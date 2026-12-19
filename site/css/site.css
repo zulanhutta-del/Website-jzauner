@@ -35,8 +35,6 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
 .btn--main:hover { background: #fff; }
 .btn--line { border-color: var(--c-line-2); color: var(--c-ink); background: rgba(7, 8, 12, .2); }
 .btn--line:hover { border-color: var(--c-ink); background: rgba(236, 234, 230, .06); }
-.btn--rec { background: var(--c-brand); color: #fff; font-weight: 700; }
-.btn--rec:hover { background: var(--c-rec); }
 .btn--s { --h: 44px; padding: 0 18px; font-size: .9375rem; }
 .link { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; padding-bottom: 2px; transition: background-size .5s var(--e-out); }
 .link:hover { background-size: 100% 1px; }
@@ -487,7 +485,6 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
 @media (min-width: 640px) { .pair2 { grid-template-columns: repeat(2, minmax(0, 360px)); gap: 48px clamp(24px, 4vw, 64px); } }
 
 .ki__note { margin-top: var(--s-5); color: var(--c-ink-2); font-size: var(--t-l); font-weight: 300; }
-.ki__note .link { color: var(--c-ink); font-weight: 400; }
 
 /* Bildunterschrift zum aktuellen Hero-Foto: klein, über den Slide-Tabs, mit Abstand zur Navigation */
 .hero__cap { margin-bottom: 14px; }
@@ -567,4 +564,13 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
 @media (prefers-reduced-motion: reduce) {
   .dot--throw { opacity: 1; }
   .dot--throw.is-rolling { animation: none; }
+}
+
+/* Einzelnes Hochformat-Bild (z. B. Plakat) nicht nur halb breit */
+.proj__media > :only-child:not(.full) { grid-column: 1 / -1; max-width: 420px; }
+/* Design-Seite: Projekte abwechselnd – ungerade Text links, gerade Text rechts (nur Desktop) */
+@media (min-width: 1024px) {
+  .proj--rev { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .proj--rev .proj__text { order: 2; text-align: right; justify-items: end; }
+  .proj--rev .proj__media > :only-child:not(.full) { grid-column: 2; }
 }
