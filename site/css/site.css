@@ -127,6 +127,8 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
 .board { position: absolute; inset: 0; background: var(--c-bg-2); }
 /* Design-Slide: gestaffelte Plakate. Größe über die Höhe, Überlappung mit echtem Schatten, Tiefe per Maus (translate) */
 .board__stage { position: absolute; right: calc(var(--m) + clamp(0px, 9vw, 150px)); top: calc(var(--header-h) + 56px); width: min(52vw, 760px); height: min(54vh, 480px); --px: 0; --py: 0; }
+@media (min-width: 1200px) { .board__stage { --bw: min(56vw, 820px); right: auto; width: var(--bw); top: calc(var(--header-h) + 56px + 6vh); height: min(58vh, 520px);
+  left: max(calc(var(--m) + 395px - var(--bw) * .08), calc(100% - var(--m) - clamp(0px, 10.5vw, 200px) - var(--bw))); } } /* Julian, 2026-12-20: weiter links, tiefer, minimal größer; schmaler altes Maß; linkes Plakat hält immer ca. 25 px Abstand zum Hero-Text (m + 395px) */
 .poster { position: absolute; margin: 0; height: var(--h); display: block; translate: calc(var(--px) * var(--d) * 14px) calc(var(--py) * var(--d) * 10px); transition: translate .6s var(--e-out); }
 .poster img { height: 100%; width: auto; max-width: none; box-shadow: 0 2px 6px rgba(0, 0, 0, .35), 0 28px 56px -18px rgba(0, 0, 0, .8); }
 .poster picture { height: 100%; }
@@ -137,7 +139,7 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
 .poster--main figcaption { top: auto; bottom: calc(100% + 10px); }
 .poster figcaption b { font-weight: 700; color: var(--c-ink-2); margin-right: 6px; }
 .hero__slide.is-active .poster { animation: poster-in 1s var(--e-out) both; animation-delay: calc(var(--i) * 140ms + 180ms); }
-@keyframes poster-in { from { transform: translateY(36px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes poster-in { from { transform: translateY(36px); } to { transform: none; } } /* ohne Ausblenden: Plakate sind schon da, wenn der Verschluss-Balken die Folie aufdeckt */
 
 
 .hero__ui { position: absolute; z-index: 5; inset: calc(var(--header-h) + 6px) var(--m) clamp(16px, 2.4vh, 28px); display: flex; flex-direction: column; pointer-events: none; }
@@ -197,7 +199,7 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
   .hero__ui { inset-block-end: 60px; }
   .hero__lead { font-size: .9375rem; margin-top: 8px; }
   .hero__ctas { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; margin-top: 14px; }
-  .hero__ctas .btn { --h: 32px; flex: 0 0 auto; justify-content: center; padding: 0 14px; gap: 6px; font-size: .78125rem; }
+  .hero__ctas .btn { --h: 40px; flex: 0 0 auto; justify-content: center; padding: 0 14px; gap: 6px; font-size: .78125rem; } /* Julian, 2026-12-20: höher (vorher 32px) */
   .hero__ctas .btn .ico { width: 14px; height: 14px; }
   .hero__cap { display: none; }
   .hero__bottom { gap: 12px; }
@@ -496,9 +498,10 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
 /* Slide 3: Julians CarEvents-App läuft als Bildschirmaufnahme im Handyformat, davor unscharfer dunkler Hintergrund aus der App */
 .hero__slide--ai .hero__media { background: #07080a; overflow: hidden; }
 .hero__app-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9; }
-/* Höhe: von unter der Kopfzeile bis knapp über die Tabs (--side-top misst site.js) */
-.hero__app-vid { --app-h: min(860px, calc(var(--side-top, 70vh) - var(--header-h) - 6vh)); position: absolute; top: calc(var(--header-h) + 3vh); height: var(--app-h); aspect-ratio: 540 / 1174; width: auto; object-fit: cover;
-  right: max(16px, calc(var(--side-mid, 20vw) - var(--app-h) * 540 / 1174 / 2)); /* mittig über der Tab-Spalte */
+/* Desktop: rechte Spalte (--side-mid, --side-top misst site.js), auf breiten Schirmen nach links versetzt, oben mit Luft (Julian, 2026-12-20: weiter links und tiefer) */
+.hero__app-vid { --app-h: min(860px, calc(var(--side-top, 70vh) - var(--header-h) - 9vh)); --app-shift: clamp(0px, (100vw - 1024px) * .38, 180px);
+  position: absolute; top: calc(var(--header-h) + 10vh); height: var(--app-h); aspect-ratio: 540 / 1174; width: auto; object-fit: cover;
+  right: max(16px, calc(var(--side-mid, 20vw) - var(--app-h) * 540 / 1174 / 2 + var(--app-shift)));
   border-radius: min(5vh, 58px); background: #f4f4f4; box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08); }
 .hero__slide--ai::after { background:
   linear-gradient(to bottom, rgba(7, 8, 12, .55) 0, rgba(7, 8, 12, 0) 22%),

@@ -109,6 +109,8 @@
       if (anim) shutter(frames[k]);
       setStacks("photo", k);
     };
+    // Bilder der Folien 2 und 3 nach dem Laden vorholen, damit der Verschluss-Balken beim Wechsel ein fertiges Bild aufdeckt
+    addEventListener("load", () => setTimeout(() => $$(".hero__slide img[loading=lazy]", hero).forEach((img) => { if (!img.closest(".burst__frame")) img.loading = "eager"; }), 1200), { once: true });
     const loadFrames = () => Promise.all(frames.map((f) => { const img = $("img", f); if (img.loading === "lazy") img.loading = "eager"; return img.decode().catch(() => {}); }));
     const burst = async () => {
       if (reduce || burstDone || frames.length < 2) { showFrame(frames.length - 1, false); return; }
