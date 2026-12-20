@@ -122,14 +122,19 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
   .hero__slide.is-active .burst__frame--ganz.is-on picture img { animation: none; }
 }
 @keyframes settle { from { transform: scale(1.06); } to { transform: scale(1); } }
-/* Hochformat am Desktop (Julian, 2026-12-20): ganzes Foto rechts über der Bildunterschrift, dahinter unscharfe dunkle Kopie; am Handy normal formatfüllend */
-@media (min-width: 760px) {
+/* Hochformat am Desktop (Julian, 2026-12-20): Reihe ganzer Hochformat-Fotos rechts über der Bildunterschrift, dahinter unscharfe dunkle Kopie; am Handy ein Bild formatfüllend */
+.burst__reihe { display: none; }
+@media (min-width: 1100px) { /* darunter würden die Kacheln zu klein: Einzelbild formatfüllend */
   .burst__frame--hoch { background: #0c0c0f; }
   .burst__frame--hoch .burst__bg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(70px) brightness(.38) saturate(.9); transform: scale(1.3); }
-  .burst__frame--hoch picture { --ph: min(900px, calc(var(--side-top, 70vh) - var(--header-h) - 6vh)); position: absolute; top: calc(var(--header-h) + 3vh); height: var(--ph); width: calc(var(--ph) * 2 / 3);
-    right: max(16px, calc(var(--side-mid, 20vw) - var(--ph) / 3)); box-shadow: 0 30px 80px rgba(0, 0, 0, .55); overflow: hidden; }
-  .burst__frame--hoch picture img { object-position: 50% 50%; }
+  .burst__frame--hoch > picture { display: none; }
+  /* Breite: von rechts bis knapp vor den Hero-Text (m + 420px); Höhe: bis über die Bildunterschrift */
+  .burst__reihe { --gap: 14px; --pw: min(calc((var(--side-top, 70vh) - var(--header-h) - 6vh) * 2 / 3), calc((100vw - 2 * var(--m) - 440px - 2 * var(--gap)) / 3));
+    display: flex; gap: var(--gap); position: absolute; right: var(--m); top: calc(var(--side-top, 70vh) - 3vh - var(--pw) * 1.5); }
+  .burst__reihe picture { width: var(--pw); height: calc(var(--pw) * 1.5); overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+  .burst__reihe img { width: 100%; height: 100%; object-fit: cover; }
   .burst__frame--hoch.burst__frame--hell::after { display: none; }
+}
 }
 
 /* Design-Brett (Slide 2) */
