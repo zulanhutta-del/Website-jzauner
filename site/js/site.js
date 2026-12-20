@@ -9,7 +9,17 @@
   /* ---------- Kopf: fest beim Scrollen, Menü ---------- */
   const top = $(".top");
   const hero = $(".hero");
-  const onScroll = () => top && top.classList.toggle("is-solid", scrollY > (hero ? hero.offsetHeight - 90 : 10));
+  // Unscharfer Hintergrund der Menüleiste (Julian, 2026-12-20): nach ca. 1 s Runterscrollen an, beim Hochscrollen und ganz oben sofort aus
+  let lastY = scrollY, blurTimer = null;
+  const blurOff = () => { clearTimeout(blurTimer); blurTimer = null; top.classList.remove("is-blur"); };
+  const onScroll = () => {
+    if (!top) return;
+    const y = scrollY;
+    top.classList.toggle("is-solid", y > (hero ? hero.offsetHeight - 90 : 10));
+    if (y < 30 || y < lastY - 2) blurOff();
+    else if (y > lastY && !blurTimer && !top.classList.contains("is-blur")) blurTimer = setTimeout(() => { blurTimer = null; if (scrollY >= 30) top.classList.add("is-blur"); }, 1000);
+    lastY = y;
+  };
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
   const menuBtn = $(".menu-btn"), sheet = $(".sheet");
   const setMenu = (open) => {
