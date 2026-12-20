@@ -166,6 +166,7 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
 .tab.done .tab__bar::after { transform: scaleX(1); background: rgba(255, 255, 255, .6); }
 .tab.run .tab__bar::after { animation: bar var(--dur, 8s) linear both; }
 .hero.paused .tab.run .tab__bar::after { animation-play-state: paused; }
+.hero .tabs { display: none; } /* Fortschrittsbalken Fotografie/Design/KI ausgeblendet (Julian, 2026-12-20); Karussell läuft weiter automatisch */
 @keyframes bar { to { transform: scaleX(1); } }
 .pause { all: unset; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); color: #fff; }
 .pause:hover { border-color: #fff; }
@@ -503,7 +504,7 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
   linear-gradient(to bottom, rgba(7, 8, 12, .55) 0, rgba(7, 8, 12, 0) 22%),
   linear-gradient(to top, rgba(7, 8, 12, .95) 0, rgba(7, 8, 12, .6) 22%, rgba(7, 8, 12, 0) 48%); }
 @media (max-width: 759px) {
-  .hero__app-vid { right: auto; left: 50%; transform: translateX(-50%); top: calc(var(--tabs-bottom, 134px) + 16px); height: max(220px, calc(var(--ui-top, 60svh) - var(--tabs-bottom, 134px) - 28px)); border-radius: 4.6svh;
+  .hero__app-vid { right: auto; left: 50%; transform: translateX(-50%); top: calc(var(--tabs-bottom, var(--header-h)) + 16px); height: max(220px, calc(var(--ui-top, 60svh) - var(--tabs-bottom, var(--header-h)) - 28px)); border-radius: 4.6svh;
     -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); box-shadow: none; }
 }
 

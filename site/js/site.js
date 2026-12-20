@@ -82,7 +82,7 @@
       requestAnimationFrame(() => {
         const h = hero.getBoundingClientRect(), ui = $(".hero__bottom", hero)?.getBoundingClientRect(), side = $(".hero__side", hero)?.getBoundingClientRect();
         if (ui) hero.style.setProperty("--ui-top", Math.round(ui.top - h.top) + "px");
-        const tabs = $(".tabs", hero)?.getBoundingClientRect(); if (tabs) hero.style.setProperty("--tabs-bottom", Math.round(tabs.bottom - h.top) + "px"); // am Handy sitzen die Tabs oben
+        const tabs = $(".tabs", hero)?.getBoundingClientRect(); if (tabs?.height) hero.style.setProperty("--tabs-bottom", Math.round(tabs.bottom - h.top) + "px"); else hero.style.removeProperty("--tabs-bottom"); // am Handy sitzen die Tabs oben (falls sichtbar)
         if (side) { hero.style.setProperty("--side-top", Math.round(side.top - h.top) + "px"); hero.style.setProperty("--side-mid", Math.round(h.right - (side.left + side.right) / 2) + "px"); }
       });
     };
