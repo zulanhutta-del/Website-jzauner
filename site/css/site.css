@@ -113,6 +113,9 @@ html { scrollbar-color: #2a3040 var(--c-bg); }
 /* Serienbild nie durch eine ausgeblendete Fotografie-Folie scheinen lassen (Kind-visibility würde das Elternteil überstimmen) */
 .hero__slide:not(.is-active):not(.is-leaving) .burst__frame { visibility: hidden; }
 .burst__frame img { width: 100%; height: 100%; object-fit: cover; }
+/* Serienbild mit eigener Desktop-Fassung (7. BURST-Wert in start.mjs) */
+@media (min-width: 760px) { .burst__frame .nur-handy { display: none; } }
+@media (max-width: 759px) { .burst__frame .nur-desktop { display: none; } }
 .hero__slide.is-active .burst__frame.is-on img { animation: settle 9s linear both; }
 .burst__bg { display: none; }
 /* helles Foto: dunkler Verlauf oben, damit Kopfzeile und Reiter lesbar bleiben */
